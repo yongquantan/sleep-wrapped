@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 from zoneinfo import ZoneInfo
 
 from imports import imported
@@ -296,6 +297,15 @@ class Moments(unittest.TestCase):
         self.assertFalse(row["text"])
         with self.assertRaises(ValueError):
             verify([row], [dict(self.story, events=[row["id"]])])
+
+    def test_download_contains_only_the_synthetic_demo(self):
+        self.run_cli("--demo", "--year", "2026", "--out", "synthetic.html")
+        expected = (self.root / "synthetic.html").read_text(encoding="utf-8")
+        self.assertEqual((HERE / "demo.html").read_text(encoding="utf-8"), expected)
+        with ZipFile(HERE / "demo.zip") as archive:
+            self.assertEqual(archive.namelist(), ["demo.html"])
+            html = archive.read("demo.html").decode("utf-8").replace("\r\n", "\n")
+            self.assertEqual(html, expected)
 
     def test_demo_first_quote_precedes_followups(self):
         self.run_cli("--demo", "--out", "demo.html")

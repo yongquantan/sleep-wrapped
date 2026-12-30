@@ -12,9 +12,9 @@ Your coding agent reads your late-night conversations, finds the stories only yo
 
 A hosted agent may send the excerpts it reads to its model provider. For just the numbers, ask it to **skip conversation review and use --no-moments**.
 
-[Download the interactive demo](https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html) · Save the file and open it in your browser. All demo conversations and numbers are fictional.
+[Download the interactive demo (ZIP)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip) · Unzip and open `demo.html` in your browser. All demo conversations and numbers are fictional.
 
-<a href="https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html">
+<a href="https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="preview.png">
     <img src="preview.webp" alt="A fictional 49-minute goodnight, the night-count quiz, a tool race and a group project award">
@@ -23,7 +23,7 @@ A hosted agent may send the excerpts it reads to its model provider. For just th
 
 ## What's inside
 
-- **Stories** opens with your own words and a little animation. Guess how many nights you prompted after midnight, explore your busiest hour and watch your top five tools change places month by month. Drag the time slider to settle a debate.
+- **Stories** pair your words with a little animation. Guess how many nights you prompted after midnight, explore your busiest hour and watch your top five tools change places month by month. Drag the time slider to settle a debate.
 - **The last card** brings the strongest joke back as a personal award when your agent finds a good one. Preview any story and download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
 - **Wind down** works backwards from a wake time. Copy a handoff for your agent, close the laptop and pick up in the morning.
@@ -145,6 +145,6 @@ The Python generator and the HTML run offline. The agent running the skill has i
 
 ## Contributing
 
-Use synthetic fixtures only. Run `python3 -m unittest` to check imports and story validation. If you change the story player, rebuild `demo.html` in a fresh path with `--demo --year 2026 --tz UTC` and replace the checked-in demo. Run `node test_player.cjs` if Playwright and its Chromium browser are available. The browser check runs offline against the fictional demo. No JavaScript packages are needed to generate or view a recap.
+Use synthetic fixtures only. Run `python3 -m unittest` to check imports and story validation. If you change the story player, rebuild `demo.html` in a fresh path with `--demo --year 2026 --tz UTC` and replace the checked-in demo. Refresh the download with `python3 -m zipfile -c demo.zip demo.html`. Run `node test_player.cjs` if Playwright and its Chromium browser are available. The browser check runs offline against the fictional demo. No JavaScript packages are needed to generate or view a recap.
 
 MIT license.
