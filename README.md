@@ -6,7 +6,13 @@ Give this line to a coding agent **on the machine where you use your AI tools**.
 
 > Make my Sleep Wrapped for 2026 using https://github.com/yongquantan/sleep-wrapped — follow SKILL.md, use my local timezone and keep the results private.
 
-Your agent generates an interactive HTML recap. Switch between Claude Code, Codex and Devin, move the late-night cutoff, inspect individual nights, and work backwards from a wake time. Save a separate, date-free PNG if you want to share your numbers.
+Your agent generates an interactive HTML recap. Switch between tools and providers, move the late-night cutoff, inspect individual nights, and work backwards from a wake time. Save a separate, date-free PNG if you want to share your numbers.
+
+**Any harness or provider can participate if you have timestamps for human inputs.** A harness is the tool you interact with, such as Pi or Cursor. A provider is the service that runs the model. One tool can use many providers. You do not need T3 Code or Recall installed.
+
+- **Local histories** — built-in readers for Claude Code, Codex, Devin, T3 Code, Amp, Cursor, Pi, Gemini CLI, GitHub Copilot CLI and OpenCode.
+- **Cloud exports** — bring an extracted ChatGPT or Claude conversation JSON file, or a CSV, JSON or JSONL export from another service.
+- **Your own agent** — supply two columns, `timestamp,harness`. Add `provider` when known. No source-code changes required.
 
 **[Download the interactive demo](https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html)** · Save the file and open it locally. All demo data is invented.
 
@@ -29,7 +35,7 @@ Replace the timezone with yours. Open the HTML in a browser with JavaScript enab
 ## What the numbers mean
 
 - An **input** is a saved user message, reply or command. A single input can be enough to count a night. Some tools write scripted inputs as users, and some conversations disappear as history rotates.
-- An **active date** runs from 06:00 until just before 06:00 the following morning. A Tuesday 02:00 message belongs to Monday night. Only completed dates with activity enter the denominator. The selected year refers to the evening date. Travel is normalized to one timezone.
+- An **active date** runs from 06:00 until just before 06:00 the following morning. A Tuesday 02:00 message belongs to Monday night. Only completed dates with activity enter the denominator. Changing tools resets the provider filter. The selected year refers to the evening date. Travel is normalized to one timezone.
 - The default **late window** is midnight through 05:59. Its start is adjustable. The busiest hour and the comparison with the 11 pm hour use the full selected app history, independent of that cutoff. The streak requires consecutive calendar dates.
 - The report measures activity. It cannot determine when you slept, how long you were awake, or why. The wake-time planner is an adjustable example with an 8½-hour sleep opportunity. See [CDC sleep guidance](https://www.cdc.gov/sleep/about/index.html).
 
@@ -40,30 +46,55 @@ Replace the timezone with yours. Open the HTML in a browser with JavaScript enab
 | Claude Code | `.claude/history.jsonl` and top-level project transcripts under `.claude/projects`. CLI transcript rows are skipped when history exists. |
 | Codex | `.codex/thread_history_1.sqlite` with source filters from `state_5.sqlite` when present. Fallback for installations without the history database uses user_message events in uncompressed session and archived JSONL or CLI history. Compressed-only rollouts are unsupported. |
 | Devin | `.local/share/devin/{cli,cli-next}/sessions.db`. Requires a client message ID and user-input flag. Replayed IDs and subagent handoffs are skipped. Older and headless CLI sessions may be missing. |
-| T3 Code | `.t3/userdata/statev2.sqlite` user-created messages for supported providers, excluding known subagent threads. |
+| T3 Code | `.t3/userdata/statev2.sqlite` user-created messages for all instance names, excluding known subagent threads. Known instances merge with their tool. Unrecognized ones keep a T3 label. A thread’s selected instance can change and may not reflect older messages. |
+| Amp | `.local/share/amp/threads/*.json` user messages with a recorded send time. |
+| Cursor | Cursor’s `User/globalStorage/state.vscdb` in standard macOS, Windows and Linux locations. Timestamped type-1 message bubbles only. |
+| Pi | `.pi/agent/sessions/**/*.jsonl` user messages. Provider follows the latest recorded model change, which can be approximate in branched sessions. |
+| Gemini CLI | `.gemini/tmp/*/chats/session-*.json` message arrays or flat JSONL message records. |
+| GitHub Copilot CLI | `.copilot/session-state/*/events.jsonl` user.message events. |
+| OpenCode | `.local/share/opencode/opencode.db` message, session and part tables. Top-level user text and any recorded provider ID. |
 | Recall | An existing `.recall.db` gets a separate read-only search for short messages mentioning going to sleep or bed. No index is built. Session start dates are used **only** for that optional aside. |
 
 This extends [Recall](https://github.com/arjunkmrm/recall) with message-level timestamps. A small MIT-licensed timestamp helper from the Recall skill is included in [vendor/recall](vendor/recall). You can run the recap without installing the skill. Identical text in the same app within five seconds is collapsed across local sources. This can merge genuine rapid repeats. App schemas change, and unknown thread origins, agent-written messages or missing records can distort totals. Check the date span by app before drawing conclusions.
 
-### Cloud and other devices
+## Bring any other tool or provider
 
-Use a CSV of user inputs you exported. Include one row per input with a timezone offset. The importer accepts only the three app names shown here.
+For a new tool, export **one row per human input**. A timestamp alone cannot separate a person from an unattended agent. Use offset-aware ISO 8601 or Unix seconds/milliseconds. Pick a non-sensitive tool name. `app` still works as an alias for `harness`.
 
 ```csv
-timestamp,app
-2026-10-02T01:15:00+08:00,Claude
-2026-10-02T01:18:00+08:00,Codex
-2026-10-02T01:21:00+08:00,Devin
+timestamp,harness,provider
+2026-10-02T01:15:00+08:00,My editor,Local
+2026-10-02T01:18:00+08:00,My editor,Hosted service
+2026-10-02T01:21:00+08:00,Weekend bot,
 ```
 
 ```sh
-python3 wrapped.py --csv events.csv --tz Europe/London --year 2026 --out ../export.html
+python3 wrapped.py --import events.csv --tz Europe/London --year 2026 --out ../export.html
+python3 wrapped.py --local --import phone.jsonl --import work.csv --tz UTC --year 2026 --out ../combined.html
 ```
 
-Use `--local --extra events.csv` to append **non-overlapping** rows. CSV data is taken as supplied. The tool does not sign into cloud services, read browser history or count background runtime.
+- `--import` accepts CSV, JSON arrays, JSON objects with an `events` array and JSONL/NDJSON. `--csv` and `--extra` remain aliases. For files with no labels use `--harness "My tool"` and optionally `--provider "My service"`. Those defaults apply to every input file. Unknown providers remain unknown. No provider is inferred from a model name or API hostname.
+- Exported JSON with ChatGPT `mapping` or Claude `chat_messages` can be passed directly. Extract the conversation files locally first. ChatGPT alternative branches can contribute distinct user messages. Supply only files containing timestamped messages. For generic nested `messages` arrays, messages need explicit human roles and timestamps. JSON files are loaded into memory. Prefer JSONL for large exports.
+- Flat tables without role information must already be restricted to human inputs. For mixed transcripts use `role` of `user` or `human`. The importer skips other roles and common automation flags. Optional `event_id` deduplicates imported records within a harness. Use a globally unique message ID for that tool. Avoid overlap between local and imported sources. Imports without IDs are counted as supplied.
+
+### Map a custom log without writing code
+
+Suppose your tool writes one JSON object per line like this.
+
+```json
+{"sent_at":"2026-10-02T01:15:00Z","actor":{"kind":"person"},"backend":"Local"}
+```
+
+```sh
+python3 wrapped.py --year 2026 --tz UTC --import custom.jsonl --harness "My agent" \
+  --fields '{"role":"actor.kind","timestamp":"sent_at","provider":"backend"}' \
+  --user-value person --out ../custom.html
+```
+
+In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harness` and `event_id`. Keys are column names or dotted JSON paths. The human role match is exact. Mapping applies to each flat row of all imported files. Preselect only human events when the same role is also used for background tasks. If your only data is total usage, API calls, assistant responses or session modification times, there is no reliable way to reconstruct your prompt schedule.
 
 ## Privacy
 
-The generator works offline. It processes messages locally and writes counts by date, hour and app, plus an optional Recall count. The HTML contains sensitive activity patterns. Keep it outside shared folders. The PNG omits dates, paths, session IDs and text. Check it before sharing. A hosted agent may receive anything you paste into it. You can run the commands yourself to keep all results on your machine.
+The generator works offline. It processes messages locally and writes counts by date, hour, harness and provider, plus an optional Recall count. The HTML contains sensitive activity patterns. Keep it outside shared folders. The PNG omits dates, paths, session IDs, custom labels and message text. Check it before sharing. A hosted agent may receive anything you paste into it. You can run the commands yourself to keep all results on your machine.
 
 Contributions are welcome with synthetic fixtures only. MIT license.

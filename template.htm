@@ -119,6 +119,28 @@
     select:hover {
       border-color: white;
     }
+    #apps,
+    nav label {
+      min-width: 0;
+      max-width: 100%;
+    }
+    nav select,
+    #apps button {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    #apps button {
+      text-transform: none;
+    }
+    #sources {
+      color: var(--lilac);
+      font-size: 14px;
+      margin-bottom: 18px;
+      overflow-wrap: anywhere;
+    }
+    #span {
+      overflow-wrap: anywhere;
+    }
     #apps {
       display: flex;
       gap: 5px;
@@ -330,12 +352,17 @@
       </svg>
     </div>
     <nav>
-      <div id="apps"></div>
+      <div id="apps" role="group" aria-label="Harness"></div>
+      <label class="label"
+        >Provider
+        <select id="provider"></select
+      ></label>
       <label class="label"
         >Count from
         <select id="cut"></select
       ></label>
     </nav>
+    <p id="sources" aria-live="polite"></p>
     <section class="grid" aria-live="polite">
       <div>
         <div class="num" id="nights"></div>
@@ -407,7 +434,10 @@
         The planner reserves 8½ hours in bed and one hour away from screens as
         an example. Adapt it to your needs. This report contains daily and
         hourly counts. Keep it private. The PNG includes only totals, year,
-        window, source selection and a demo label when applicable.
+        window, a filtered indicator and a demo label when applicable. Harness
+        means the tool you used. Provider means the service behind it when
+        recorded. Unknown includes records without a provider label. Labels are
+        kept in this private report and omitted from the PNG.
       </p>
     </details>
     <footer>
@@ -433,7 +463,7 @@
         }),
       plus = (d) =>
         new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
-    let choice = "All",
+    let choice = null,
       summary = [];
     $("year").textContent = data.year;
     $("meta").textContent =
@@ -443,20 +473,33 @@
     $("method").textContent =
       data.mode === "Demo"
         ? "This example uses invented data."
-        : data.mode === "CSV"
-          ? "Only your supplied CSV was counted."
-          : data.mode === "Local + CSV"
-            ? "Local records plus the additional CSV. Overlapping sources can double-count inputs."
+        : data.mode === "Import"
+          ? "Only your supplied export data was counted."
+          : data.mode === "Local + import"
+            ? "Local records plus additional imports. Overlapping sources can double-count inputs."
             : "Local records only. Cloud-only and other device activity may be absent. App coverage varies.";
-    for (let a of ["All", ...apps]) {
+    function providers() {
+      const select = $("provider");
+      select.replaceChildren(new Option("All providers", ""));
+      const filtered = data.rows.filter(
+        (r) => choice === null || choice === r[2],
+      );
+      const names = [...new Set(filtered.map((r) => r[3]))].sort();
+      for (const name of names) select.add(new Option(name, name));
+      select.disabled = names.length === 1 && names[0] === "Unknown";
+    }
+    for (let a of [null, ...apps]) {
       let b = document.createElement("button");
-      b.textContent = a;
+      b.textContent = a === null ? "All tools" : a;
       b.onclick = () => {
         choice = a;
+        providers();
         render();
       };
       $("apps").append(b);
     }
+    providers();
+    $("provider").onchange = render;
     for (let h = 20; h <= 28; h++)
       $("cut").add(new Option(clock(h), h, false, h === 24));
     for (let h = 5; h <= 12; h += 0.5)
@@ -477,8 +520,19 @@
     $("wake").onchange = plan;
     plan();
     function render() {
-      for (let b of $("apps").children)
-        b.setAttribute("aria-pressed", b.textContent === choice);
+      for (const [i, b] of [...$("apps").children].entries())
+        b.setAttribute(
+          "aria-pressed",
+          i === 0 ? choice === null : apps[i - 1] === choice,
+        );
+      const provider = $("provider").value;
+      const selected = [choice || "All tools", provider]
+        .filter(Boolean)
+        .join(" · ");
+      const tools = new Set(),
+        known = new Set();
+      let unknown = 0,
+        all = 0;
       const cutoff = +$("cut").value,
         late = (h) => (h < 6 ? h + 24 : h) >= cutoff,
         days = {},
@@ -490,9 +544,18 @@
         last = "",
         max = 0,
         top = "",
-        three = 0;
-      for (let [d, h, a, v] of data.rows) {
-        if (choice !== "All" && a !== choice) continue;
+        multi = 0,
+        most = 0;
+      for (let [d, h, a, vendor, v] of data.rows) {
+        if (
+          (choice !== null && a !== choice) ||
+          (provider && vendor !== provider)
+        )
+          continue;
+        tools.add(a);
+        if (vendor === "Unknown") unknown += v;
+        else known.add(vendor);
+        all += v;
         let day = (days[d] ??= { all: 0, count: 0, apps: new Set() });
         if (h === 23) day.before = true;
         if (h < 6) day.after = true;
@@ -518,7 +581,8 @@
           max = x.count;
           top = d;
         }
-        if (x.apps.size === 3) three++;
+        if (x.apps.size > 1) multi++;
+        most = Math.max(most, x.apps.size);
       }
       let windowText = clock(cutoff) + "–06:00";
       $("nights").textContent = n;
@@ -527,12 +591,29 @@
       $("total").textContent = fmt(t);
       $("sum").textContent = "inputs from " + windowText;
       $("streak").textContent = best;
-      $("story").textContent = three
-        ? "You used all three assistants on " +
-          three +
+      $("sources").textContent =
+        fmt(all) +
+        " inputs · " +
+        tools.size +
+        " " +
+        (tools.size === 1 ? "tool" : "tools") +
+        " · " +
+        (unknown === all
+          ? "Provider unavailable for these records"
+          : known.size +
+            " known " +
+            (known.size === 1 ? "provider" : "providers") +
+            (unknown
+              ? " · " + fmt(unknown) + " inputs with unknown provider"
+              : ""));
+      $("story").textContent = multi
+        ? "You switched between tools on " +
+          multi +
           " late " +
-          (three === 1 ? "night." : "nights.") +
-          " Someone had to supervise."
+          (multi === 1 ? "night." : "nights.") +
+          " Your record? " +
+          most +
+          " tools in a single night."
         : n
           ? "On " +
             Math.round((n / dates.length) * 100) +
@@ -565,7 +646,13 @@
         if (h === peak) b.onclick();
       }
       $("span").textContent =
-        label(first) + " – " + label(end) + " · " + choice + " · " + windowText;
+        label(first) +
+        " – " +
+        label(end) +
+        " · " +
+        selected +
+        " · " +
+        windowText;
       $("record").textContent = max
         ? fmt(max) + " late inputs in one night."
         : "No late-night record.";
@@ -602,7 +689,7 @@
             : "Set a handoff time before the last hour of the day.")
         : "There were no inputs from midnight to 06:00.";
       $("recall").textContent =
-        choice === "All" && data.recall
+        choice === null && !provider && data.recall
           ? "Recall found " +
             data.recall +
             " indexed sessions started this year with bedtime phrases like “go to sleep” in short user messages. This separate text search can also catch a laptop going to sleep."
@@ -610,7 +697,9 @@
       summary = [
         n + " late nights",
         fmt(t) + " inputs  /  " + windowText,
-        dates.length + " active dates  /  " + choice,
+        dates.length +
+          " active dates  /  " +
+          (choice === null && !provider ? "All" : "Filtered"),
         best + " nights in a row",
       ];
     }
