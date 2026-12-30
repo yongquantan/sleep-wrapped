@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:"
+  />
+  <title>Sleep Wrapped</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #15132a;
+      color: #faf5e9;
+      font:
+        17px/1.45 system-ui,
+        sans-serif;
+      --acid: #dcfa77;
+      --lilac: #c7b9ff;
+      --line: #443e63;
+    }
+    main {
+      width: min(100% - 36px, 1050px);
+      margin: auto;
+    }
+    header,
+    nav,
+    .flex,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer,
+    .label,
+    small,
+    button,
+    select {
+      font:
+        bold 13px/1.5 ui-monospace,
+        monospace;
+      letter-spacing: 0.03em;
+    }
+    header,
+    footer {
+      padding: 23px 0;
+      color: var(--lilac);
+    }
+    section {
+      padding: 40px 0;
+      border-top: 1px solid var(--line);
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1,
+    h2,
+    .num {
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: -0.065em;
+    }
+    h1 {
+      font-size: clamp(56px, 9.8vw, 110px);
+    }
+    h2 {
+      font-size: clamp(34px, 5vw, 58px);
+      margin: 14px 0 20px;
+    }
+    .hero {
+      background: var(--lilac);
+      color: #1a1431;
+      padding: 5%;
+      border-radius: 24px;
+      display: grid;
+      grid-template-columns: 58% 42%;
+      align-items: center;
+      overflow: hidden;
+    }
+    .hero svg {
+      width: 100%;
+    }
+    .hero p {
+      margin-top: 20px;
+      font-weight: 600;
+      max-width: 430px;
+    }
+    .label {
+      color: var(--lilac);
+      text-transform: uppercase;
+    }
+    nav {
+      padding: 24px 0;
+    }
+    button,
+    select {
+      border: 1px solid #6f6698;
+      background: #211e3c;
+      color: inherit;
+      padding: 9px 14px;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"],
+    #save {
+      background: var(--acid);
+      color: #171328;
+      border-color: var(--acid);
+    }
+    button:hover,
+    select:hover {
+      border-color: white;
+    }
+    #apps {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .num {
+      font-size: clamp(70px, 11vw, 130px);
+      color: var(--acid);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 22px;
+      align-items: end;
+    }
+    .grid p {
+      margin-top: 14px;
+    }
+    .grid div + div .num {
+      font-size: clamp(52px, 7.5vw, 88px);
+      color: var(--lilac);
+    }
+    #bars {
+      display: flex;
+      align-items: end;
+      height: 200px;
+      gap: 5px;
+      margin: 20px 0 6px;
+    }
+    #bars button {
+      padding: 0;
+      position: relative;
+      flex: 1;
+      border: none;
+      min-height: 4px;
+      border-radius: 5px 5px 0 0;
+      background: var(--lilac);
+    }
+    #bars button.late {
+      background: var(--acid);
+    }
+    #bars button:hover,
+    #bars button:focus {
+      background: #ff906e;
+    }
+    #bars span {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      line-height: 32px;
+    }
+    #detail {
+      margin-top: 44px;
+      color: var(--acid);
+      min-height: 2em;
+    }
+    #map {
+      display: grid;
+      grid-template-columns: repeat(31, 1fr);
+      gap: 4px;
+      margin: 24px 0 12px;
+    }
+    #map button {
+      border: 0;
+      padding: 0;
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: #302b49;
+    }
+    #map button:hover,
+    #map button:focus {
+      outline: 2px solid white;
+    }
+    .legend {
+      color: #c8c1de;
+      font-size: 14px;
+    }
+    #day {
+      margin: 12px 0;
+      color: var(--acid);
+    }
+    #plan {
+      background: var(--acid);
+      color: #16142e;
+      border-radius: 24px;
+      padding: 5%;
+    }
+    #plan select {
+      color: white;
+    }
+    #plan p,
+    details p {
+      max-width: 680px;
+      margin-top: 14px;
+    }
+    details {
+      padding: 25px 0;
+      color: #cec8df;
+      font-size: 15px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+    }
+    a {
+      color: inherit;
+    }
+    @media (max-width: 670px) {
+      .hero {
+        position: relative;
+        display: block;
+        padding: 24px;
+      }
+      .hero svg {
+        width: 34%;
+        position: absolute;
+        right: 0;
+        top: 10px;
+      }
+      .hero p {
+        font-size: 15px;
+      }
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .grid div:first-child {
+        grid-column: span 2;
+      }
+      .grid p {
+        font-size: 15px;
+      }
+      #map {
+        gap: 3px;
+        grid-template-columns: repeat(18, 1fr);
+      }
+      #bars {
+        gap: 3px;
+      }
+      main {
+        width: calc(100% - 28px);
+      }
+      button {
+        padding: 8px 10px;
+      }
+      section {
+        padding: 29px 0;
+      }
+      h1 {
+        font-size: 12vw;
+      }
+      #bars span {
+        font-size: 10px;
+      }
+      header {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <b>✦ &nbsp; SLEEP WRAPPED / <span id="year"></span></b
+      ><span id="meta"></span>
+    </header>
+    <div class="hero">
+      <div>
+        <h1>Just one<br />more<br />prompt.</h1>
+        <p id="story"></p>
+      </div>
+      <svg viewBox="0 0 340 325" aria-hidden="true">
+        <g fill="#1a1431">
+          <path
+            d="M54 28q1 36 28 37-27 1-28 37-1-36-28-37 27-1 28-37M289 194q1 42 32 43-31 1-32 43-2-42-32-43 30-1 32-43M82 245q1 21 16 22-15 1-16 22-2-21-17-22 15-1 17-22"
+          />
+          <g
+            transform="rotate(14 172 160)"
+            stroke="#1a1431"
+            stroke-width="6"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M177 32A130 130 0 1 0 294 200Q129 226 177 32Z"
+              transform="translate(6 10)"
+            />
+            <path
+              fill="#dcfa77"
+              d="M177 32A130 130 0 1 0 294 200Q129 226 177 32Z"
+            />
+            <path
+              fill="none"
+              d="M70 156q16 19 32 0m22 0q16 19 32 0"
+              stroke-linecap="round"
+            />
+            <ellipse cx="113" cy="190" rx="9" ry="13" />
+          </g>
+          <g
+            font-family="monospace"
+            font-weight="bold"
+            transform="rotate(-12 230 100)"
+          >
+            <text x="199" y="139" font-size="35">z</text>
+            <text x="222" y="107" font-size="51">z</text>
+            <text x="255" y="68" font-size="76">Z</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <nav>
+      <div id="apps"></div>
+      <label class="label"
+        >Count from
+        <select id="cut"></select
+      ></label>
+    </nav>
+    <section class="grid" aria-live="polite">
+      <div>
+        <div class="num" id="nights"></div>
+        <p id="den"></p>
+      </div>
+      <div>
+        <div class="num" id="total"></div>
+        <p id="sum"></p>
+      </div>
+      <div>
+        <div class="num" id="streak"></div>
+        <p>longest run of late nights</p>
+      </div>
+    </section>
+    <section>
+      <div class="label">01 / The night shift</div>
+      <h2 id="peak"></h2>
+      <p>
+        Inputs by hour, from 6 pm through 5:59 am. Green marks your selected
+        window.
+      </p>
+      <div id="bars"></div>
+      <p id="detail"></p>
+    </section>
+    <section>
+      <div class="label">02 / The receipts</div>
+      <h2 id="record"></h2>
+      <p id="span"></p>
+      <div id="map"></div>
+      <p class="legend">
+        Each square is a date. Green means late activity, purple means earlier
+        activity only, dark means no record. Select a square to inspect it.
+      </p>
+      <p id="day"></p>
+    </section>
+    <section>
+      <div class="label">03 / One more thing</div>
+      <h2 id="compare"></h2>
+      <p id="lateStart"></p>
+      <p id="recall" style="margin-top: 14px; color: var(--lilac)"></p>
+    </section>
+    <section id="plan">
+      <div class="flex">
+        <b>04 / CLOCKING OUT</b
+        ><label
+          >Wake at
+          <select id="wake"></select
+        ></label>
+      </div>
+      <h2 id="rule"></h2>
+      <p id="schedule"></p>
+      <p>
+        Leave one note for tomorrow. What changed? What still needs me? What’s
+        the first thing to check? Silence replies, park new ideas on paper and
+        leave the screen.
+      </p>
+    </section>
+    <details>
+      <summary>What counts and what’s missing?</summary>
+      <p id="method"></p>
+      <p>
+        Each day begins at 6 am. A 2 am input belongs to the preceding evening.
+        Counts reflect available user-input records, including commands.
+        Automated inputs can slip through and missing history can hide activity.
+        Quiet dates do not prove sleep. No sleep duration, quality or causality
+        is inferred.
+      </p>
+      <p>
+        The planner reserves 8½ hours in bed and one hour away from screens as
+        an example. Adapt it to your needs. This report contains daily and
+        hourly counts. Keep it private. The PNG includes only totals, year,
+        window, source selection and a demo label when applicable.
+      </p>
+    </details>
+    <footer>
+      <a href="https://github.com/yongquantan/sleep-wrapped">SLEEP WRAPPED ↗</a
+      ><button id="save">Save summary PNG ↓</button>
+    </footer>
+  </main>
+  <script>
+    const data = __DATA__,
+      $ = (id) => document.getElementById(id),
+      fmt = (n) => n.toLocaleString("en-US"),
+      clock = (h) =>
+        String(Math.floor(h) % 24).padStart(2, "0") +
+        ":" +
+        (h % 1 ? "30" : "00"),
+      hours = Array.from({ length: 12 }, (_, i) => 18 + i),
+      apps = [...new Set(data.rows.map((r) => r[2]))].sort(),
+      label = (d) =>
+        new Date(d + "T00:00Z").toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC",
+        }),
+      plus = (d) =>
+        new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
+    let choice = "All",
+      summary = [];
+    $("year").textContent = data.year;
+    $("meta").textContent =
+      (data.mode === "Demo" ? "SYNTHETIC DEMO" : data.mode.toUpperCase()) +
+      " · " +
+      data.zone;
+    $("method").textContent =
+      data.mode === "Demo"
+        ? "This example uses invented data."
+        : data.mode === "CSV"
+          ? "Only your supplied CSV was counted."
+          : data.mode === "Local + CSV"
+            ? "Local records plus the additional CSV. Overlapping sources can double-count inputs."
+            : "Local records only. Cloud-only and other device activity may be absent. App coverage varies.";
+    for (let a of ["All", ...apps]) {
+      let b = document.createElement("button");
+      b.textContent = a;
+      b.onclick = () => {
+        choice = a;
+        render();
+      };
+      $("apps").append(b);
+    }
+    for (let h = 20; h <= 28; h++)
+      $("cut").add(new Option(clock(h), h, false, h === 24));
+    for (let h = 5; h <= 12; h += 0.5)
+      $("wake").add(new Option(clock(h), h, false, h === 8.5));
+    $("cut").onchange = render;
+    function plan() {
+      const wake = +$("wake").value;
+      $("rule").textContent = "Last prompt by " + clock(wake + 14.5) + ".";
+      $("schedule").textContent =
+        "Wrap up at " +
+        clock(wake + 14) +
+        ", aim for lights out at " +
+        clock(wake + 15.5) +
+        " and get up at " +
+        clock(wake) +
+        ". That leaves 8½ hours in bed.";
+    }
+    $("wake").onchange = plan;
+    plan();
+    function render() {
+      for (let b of $("apps").children)
+        b.setAttribute("aria-pressed", b.textContent === choice);
+      const cutoff = +$("cut").value,
+        late = (h) => (h < 6 ? h + 24 : h) >= cutoff,
+        days = {},
+        bins = Array(30).fill(0);
+      let n = 0,
+        t = 0,
+        run = 0,
+        best = 0,
+        last = "",
+        max = 0,
+        top = "",
+        three = 0;
+      for (let [d, h, a, v] of data.rows) {
+        if (choice !== "All" && a !== choice) continue;
+        let day = (days[d] ??= { all: 0, count: 0, apps: new Set() });
+        if (h === 23) day.before = true;
+        if (h < 6) day.after = true;
+        day.all += v;
+        bins[h < 6 ? h + 24 : h] += v;
+        if (late(h)) {
+          t += v;
+          day.count += v;
+          day.apps.add(a);
+        }
+      }
+      const dates = Object.keys(days),
+        first = dates[0],
+        end = dates.at(-1);
+      for (let d of dates) {
+        const x = days[d];
+        if (!x.count) continue;
+        n++;
+        run = last && plus(last) === d ? run + 1 : 1;
+        best = Math.max(best, run);
+        last = d;
+        if (x.count > max) {
+          max = x.count;
+          top = d;
+        }
+        if (x.apps.size === 3) three++;
+      }
+      let windowText = clock(cutoff) + "–06:00";
+      $("nights").textContent = n;
+      $("den").textContent =
+        "late nights across " + dates.length + " active dates";
+      $("total").textContent = fmt(t);
+      $("sum").textContent = "inputs from " + windowText;
+      $("streak").textContent = best;
+      $("story").textContent = three
+        ? "You used all three assistants on " +
+          three +
+          " late " +
+          (three === 1 ? "night." : "nights.") +
+          " Someone had to supervise."
+        : n
+          ? "On " +
+            Math.round((n / dates.length) * 100) +
+            "% of active dates, you sent at least one input between " +
+            clock(cutoff) +
+            " and 06:00."
+          : "No late inputs in this window. Enjoy the quiet.";
+      let peak = hours
+        .filter((h) => h >= cutoff)
+        .sort((a, b) => bins[b] - bins[a])[0];
+      $("peak").textContent = t
+        ? "Peak late hour? " + clock(peak) + "."
+        : "All quiet after " + clock(cutoff) + ".";
+      $("bars").replaceChildren();
+      for (let h of hours) {
+        let b = document.createElement("button"),
+          s = document.createElement("span");
+        s.textContent = clock(h).slice(0, 2);
+        b.append(s);
+        b.style.height = (100 * bins[h]) / Math.max(...bins.slice(18), 1) + "%";
+        if (h >= cutoff) b.className = "late";
+        b.title =
+          clock(h) + " – " + clock(h + 1) + " · " + fmt(bins[h]) + " inputs";
+        b.setAttribute("aria-label", b.title);
+        b.onfocus =
+          b.onmouseenter =
+          b.onclick =
+            () => ($("detail").textContent = b.title);
+        $("bars").append(b);
+        if (h === peak) b.onclick();
+      }
+      $("span").textContent =
+        label(first) + " – " + label(end) + " · " + choice + " · " + windowText;
+      $("record").textContent = max
+        ? fmt(max) + " late inputs in one night."
+        : "No late-night record.";
+      $("map").replaceChildren();
+      for (let d = first; d <= end; d = plus(d)) {
+        let b = document.createElement("button"),
+          x = days[d];
+        if (x) b.style.background = x.count ? "var(--acid)" : "var(--lilac)";
+        b.title =
+          label(d) +
+          " · " +
+          (x ? x.count + " late / " + x.all + " total inputs" : "no records");
+        b.setAttribute("aria-label", b.title);
+        b.onfocus =
+          b.onmouseenter =
+          b.onclick =
+            () => ($("day").textContent = b.title);
+        $("map").append(b);
+        if (d === (top || first)) b.onclick();
+      }
+      const values = Object.values(days),
+        mid = values.filter((x) => x.after).length,
+        continued = values.filter((x) => x.before && x.after).length;
+      const busy = bins.indexOf(Math.max(...bins));
+      $("compare").textContent = clock(busy) + " was your busiest hour.";
+      $("lateStart").textContent = mid
+        ? "Of " +
+          mid +
+          " nights with inputs after midnight, " +
+          (mid - continued) +
+          " had no inputs in the preceding 11 pm hour. " +
+          (mid - continued > continued
+            ? "Make it harder to start again once you’ve stopped."
+            : "Set a handoff time before the last hour of the day.")
+        : "There were no inputs from midnight to 06:00.";
+      $("recall").textContent =
+        choice === "All" && data.recall
+          ? "Recall found " +
+            data.recall +
+            " indexed sessions started this year with bedtime phrases like “go to sleep” in short user messages. This separate text search can also catch a laptop going to sleep."
+          : "";
+      summary = [
+        n + " late nights",
+        fmt(t) + " inputs  /  " + windowText,
+        dates.length + " active dates  /  " + choice,
+        best + " nights in a row",
+      ];
+    }
+    render();
+    $("save").onclick = () => {
+      let canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1350;
+      let c = canvas.getContext("2d");
+      c.fillStyle = "#15132a";
+      c.fillRect(0, 0, 1080, 1350);
+      c.fillStyle = "#c7b9ff";
+      c.font = "bold 38px monospace";
+      c.fillText(
+        "✦ SLEEP WRAPPED / " + data.year + " · " + data.mode.toUpperCase(),
+        70,
+        110,
+      );
+      c.font = "900 148px sans-serif";
+      c.fillText("Just one", 65, 330);
+      c.fillText("more prompt.", 65, 480, 950);
+      c.fillStyle = "#dcfa77";
+      c.font = "900 125px sans-serif";
+      c.fillText(summary[0], 65, 755, 940);
+      c.font = "bold 48px monospace";
+      summary.slice(1).forEach((s, i) => c.fillText(s, 70, 880 + i * 85, 945));
+      c.fillStyle = "#c7b9ff";
+      c.font = "32px monospace";
+      c.fillText("AI activity only • sleep is unmeasured", 70, 1225);
+      c.fillText("github.com/yongquantan/sleep-wrapped", 70, 1275);
+      let a = document.createElement("a");
+      a.href = canvas.toDataURL();
+      a.download = "sleep-wrapped-" + data.year + ".png";
+      a.click();
+    };
+  </script>
+</html>
