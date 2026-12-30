@@ -1,26 +1,42 @@
-# Sleep Wrapped 🌙
+# Sleep Wrapped
 
-“I’m going to bed.” 37 prompts later, it was still the same night.
+“I’m going to bed.”
 
-Sleep Wrapped finds the funny bits in your late-night AI history and makes them into shareable cards. Here’s a fictional example.
+*37 prompts, three coding agents and 49 minutes later…*
 
-<img src="example-moment.png" width="320" alt="Synthetic example with 37 more prompts in 49 minutes after saying I’m going to bed">
+Your coding agent reads your late-night conversations, finds the stories only you could have written and turns them into a private, interactive year in review.
 
-Give this line to a coding agent **on the machine where you use your AI tools**.
+**Paste this into your agent on the computer where you use your AI tools.**
 
-> Make my Sleep Wrapped for 2026 using https://github.com/yongquantan/sleep-wrapped — follow SKILL.md, use my local timezone and keep the results private.
+> Make my 2026 Sleep Wrapped using https://github.com/yongquantan/sleep-wrapped. Follow SKILL.md, use my local timezone, read my late-night conversation excerpts to find genuinely funny moments and keep my recap private.
 
-Your agent generates an interactive HTML recap. Switch between tools and providers, move the late-night cutoff, inspect individual nights, and work backwards from a wake time. Save a separate, date-free PNG if you want to share your numbers.
+A hosted agent may send the excerpts it reads to its model provider. For just the numbers, ask it to **skip conversation review and use --no-moments**.
 
-**Any harness or provider can participate if you have timestamps for human inputs.** A harness is the tool you interact with, such as Pi or Cursor. A provider is the service that runs the model. One tool can use many providers. You do not need T3 Code or Recall installed.
+[Download the interactive demo](https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html) · Save the file and open it in your browser. All demo conversations and numbers are fictional.
 
-- **Local histories** — built-in readers for Claude Code, Codex, Devin, T3 Code, Amp, Cursor, Pi, Gemini CLI, GitHub Copilot CLI and OpenCode.
-- **Cloud exports** — bring an extracted ChatGPT or Claude conversation JSON file, or a CSV, JSON or JSONL export from another service.
-- **Your own agent** — supply two columns, `timestamp,harness`. Add `provider` when known. No source-code changes required.
+[![The demo shows a 49-minute goodnight, an animated dotted moon clock and a quote](preview.png)](https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html)
 
-**[Download the interactive demo](https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html)** · Save the file and open it locally. All demo data is invented.
+## What's inside
 
-<img src="preview.png" width="650" alt="Synthetic demo showing a sleeping moon, late nights, inputs, a streak, an hourly chart and a date grid">
+- **Stories** pairs your words with the setup that makes them funny. Swipe, use the arrow keys or press Play stories. Check the private timeline, preview a card, then save it as a PNG.
+- **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
+- **Wind down** works backwards from a wake time. Copy a handoff for your agent, close the laptop and pick up in the morning.
+
+<img src="example-moment.png" width="310" alt="A fictional exported story about sending 37 more prompts after saying goodnight">
+
+## What finds the funny moments?
+
+The agent you already use. [SKILL.md](SKILL.md) has it read sequences of messages across conversations, check the context and write the setup. The generator checks every quote against the original user messages, puts the clock on the quoted line and builds the recap. There's no joke dictionary, extra AI service or additional API key. Your agent makes the editorial calls. Check its interpretation before sharing.
+
+A time and a tool name are enough for the charts. Stories also need user message text. The generator alone gives you numbers and graphs. The agent adds personal stories when it finds something worth telling.
+
+## Bring your own tool
+
+A harness is the app you use to talk to an AI. A provider runs the model. The agent making your recap can be different from every tool it measures. You don't need to install T3 Code or Recall.
+
+- **Local histories** include Claude Code, Codex, Devin, T3 Code, Amp, Cursor, Pi, Gemini CLI, GitHub Copilot CLI and OpenCode.
+- **Cloud history** can come from an extracted ChatGPT or Claude conversation export. The generator does not sign into cloud accounts.
+- **Any other tool or provider** can supply timestamped human inputs. See [importing another tool](#bring-any-other-tool-or-provider) for CSV, JSON, JSONL and custom field names.
 
 ## Run it yourself
 
@@ -36,16 +52,19 @@ python3 wrapped.py --local --year 2026 --tz Asia/Singapore --out ../my-wrapped.h
 
 Replace the timezone with yours. Open the HTML in a browser with JavaScript enabled. Pick a fresh output filename each run. The generator refuses to overwrite existing files.
 
-## Things I did past bedtime
+For the agent workflow, the program has two extra steps. Use the same source flags for both. Change the paths below to a private folder.
 
-The first carousel shows highlights across the whole year. The filters below it change the charts only. Each card has a private timeline so you can check the joke before saving a PNG.
+```sh
+python3 wrapped.py --local --year 2026 --tz Asia/Singapore --review ../review.jsonl
+# The running agent reads the review and writes ../picks.json following SKILL.md.
+python3 wrapped.py --local --year 2026 --tz Asia/Singapore --picks ../picks.json --out ../stories.html
+```
 
-- **With text**, the local matcher looks for a sign-off followed by more messages, a “quick question” that took a while, repeated commands, a victory followed by a reversal, and unusually well-timed requests to launch sleep-related software. It recognizes a limited set of phrases, mainly in English, near the start of a user input. It can miss jokes or misread context.
-- **With timestamps alone**, you can still catch a five-minute sprint across three or more tools, six inputs in ten minutes, or a prompt right as the clock struck midnight. If nothing matches, there is no carousel.
-- **For imports**, include an explicit user role and optional `text` when you want phrase matching. You can map `text` with `--fields`. Keep all exports local. The matcher uses only short literal phrases from its vocabulary. It does not call a model.
-- **For counts only**, add `--no-moments`. This omits cards, exact event times and the optional Recall aside.
+Review includes user inputs from 9 pm through 5:59 am, with excerpts up to 420 characters. The agent can read nearby context when permitted. For text imports include a human role and text, such as this fictional JSONL record.
 
-A follow-up sequence can start from 9 pm, must reach the midnight–06:00 window and ends at a gap longer than one hour or at 06:00. A sign-off needs three subsequent inputs and at least two minutes. “Quick” needs eight subsequent inputs. These counts span tools and topics. A prompt on a card can include a command or a reply. Time between messages does not measure continuous work.
+```json
+{"timestamp":"2026-10-02T01:15:00+08:00","harness":"My editor","role":"user","text":"Give the scarf back to the other goose.","session_id":"thread-3"}
+```
 
 ## What the numbers mean
 
@@ -68,9 +87,8 @@ A follow-up sequence can start from 9 pm, must reach the midnight–06:00 window
 | Gemini CLI | `.gemini/tmp/*/chats/session-*.json` message arrays or flat JSONL message records. |
 | GitHub Copilot CLI | `.copilot/session-state/*/events.jsonl` user.message events. |
 | OpenCode | `.local/share/opencode/opencode.db` message, session and part tables. Top-level user text and any recorded provider ID. |
-| Recall | An existing `.recall.db` gets a separate read-only search for short messages mentioning going to sleep or bed. No index is built. Session start dates are used **only** for that optional aside. |
 
-This extends [Recall](https://github.com/arjunkmrm/recall) with message-level timestamps. A small MIT-licensed timestamp helper from the Recall skill is included in [vendor/recall](vendor/recall). You can run the recap without installing the skill. Identical text in the same app within five seconds is collapsed across local sources. This can merge genuine rapid repeats. App schemas change, and unknown thread origins, agent-written messages or missing records can distort totals. Check the date span by app before drawing conclusions.
+Your agent can use [Recall](https://github.com/arjunkmrm/recall) to find surrounding context in Claude Code and Codex. The report uses message-level timestamps from the original histories. A small MIT-licensed timestamp helper from the Recall skill is included in [vendor/recall](vendor/recall). You can run the recap without installing the skill. Identical text in the same app within five seconds is collapsed across local sources. This can merge genuine rapid repeats. App schemas change, and unknown thread origins, agent-written messages or missing records can distort totals. Check the date span by app before drawing conclusions.
 
 ## Bring any other tool or provider
 
@@ -106,10 +124,14 @@ python3 wrapped.py --year 2026 --tz UTC --import custom.jsonl --harness "My agen
   --user-value person --out ../custom.html
 ```
 
-In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harness`, `event_id` and `text`. Keys are column names or dotted JSON paths. The human role match is exact. Mapping applies to each flat row of all imported files. Preselect only human events when the same role is also used for background tasks. If your only data is total usage, API calls, assistant responses or session modification times, there is no reliable way to reconstruct your prompt schedule.
+In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harness`, `event_id`, `session_id` and `text`. Keys are column names or dotted JSON paths. The human role match is exact. Mapping applies to each flat row of all imported files. Preselect only human events when the same role is also used for background tasks. If your only data is total usage, API calls, assistant responses or session modification times, there is no reliable way to reconstruct your prompt schedule.
 
 ## Privacy
 
-The generator works offline. It processes messages locally and writes counts by date, hour, harness and provider, plus an optional Recall count. The HTML contains sensitive activity patterns. Keep it outside shared folders. With highlights enabled, the HTML also contains selected event times and short matched phrases. A moment PNG contains the visible card, including a time of day and possibly a short quote. It omits the private timeline, exact date and tool names. The summary PNG omits phrases and exact event times. Check the preview before sharing either one. A hosted agent may receive anything you paste into it. You can run the commands yourself to keep all results on your machine.
+The Python generator and the HTML run offline. The agent running the skill has its own data policy. With a hosted agent, excerpts it reads can leave your machine. For a fully local review use a local agent, or run the numbers-only command yourself.
+
+- Keep reports, exports and intermediate files out of shared folders. The temporary review contains **real conversation excerpts**, timestamps and opaque identifiers. It masks some common sensitive strings, but can miss private information. Delete the temporary review and picks after checking your report.
+- The HTML contains counts by evening date, hour, tool and provider. Edited stories add only the chosen title, setup, quote and selected timeline times and tool names. The HTML does not include the review file or original thread IDs.
+- The image preview shows what you would share. Story images can include quotes, names of tools and clock times. Rankings show tool labels. Summary images omit quotes, tool names and individual timestamps. No PNG includes the private timeline. Nothing is posted automatically.
 
 Contributions are welcome with synthetic fixtures only. MIT license.

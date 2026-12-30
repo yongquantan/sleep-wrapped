@@ -8,8 +8,6 @@ import re
 import unicodedata
 from pathlib import Path
 
-from moments import phrase
-
 
 def label(value, default=None):
     if value is None or value == "":
@@ -69,6 +67,7 @@ def rows(path):
                             ),
                             "timestamp": msg.get("create_time"),
                             "event_id": msg.get("id"),
+                            "session_id": item.get("conversation_id") or item.get("id"),
                             "role": "user",
                         }
             elif "chat_messages" in item:
@@ -79,6 +78,7 @@ def rows(path):
                             "text": m.get("text"),
                             "timestamp": m.get("created_at"),
                             "event_id": m.get("uuid"),
+                            "session_id": item.get("uuid") or item.get("id"),
                             "role": "user",
                         }
             elif "messages" in item:
@@ -88,16 +88,18 @@ def rows(path):
                     yield {
                         "harness": item.get("harness") or item.get("app"),
                         "provider": item.get("provider"),
+                        "session_id": item.get("session_id") or item.get("id"),
                         **m,
                     }
             else:
                 yield item
 
 
-def mapped(row, fields):
+def mapped(row, fields, user_value):
     """Map dot-separated JSON keys or CSV headers. No expression evaluation."""
     result = {}
-    for name, key in fields.items():
+    for name in ("role", *[k for k in fields if k != "role"]):
+        key = fields[name]
         value = row
         if key in row:
             value = row[key]
@@ -105,6 +107,8 @@ def mapped(row, fields):
             for part in key.split("."):
                 value = value[part]
         result[name] = value
+        if name == "role" and str(value) != user_value:
+            return result
     for field in ("automated", "is_automated", "isMeta", "isSidechain", "is_subagent"):
         if field in row:
             result[field] = row[field]
@@ -128,7 +132,7 @@ def imported(
             if not isinstance(row, dict):
                 raise TypeError
             if fields:
-                row = mapped(row, fields)
+                row = mapped(row, fields, user_value)
                 if str(row["role"]) != user_value:
                     continue
                 row["role"] = "user"
@@ -187,7 +191,7 @@ def imported(
                         ),
                         "",
                     )
-                    yield app, t, vendor, phrase(body)
+                    yield app, t, vendor, body, row.get("session_id")
                 else:
                     yield app, t, vendor
     except (TypeError, AttributeError, ValueError, KeyError, OverflowError, csv.Error):

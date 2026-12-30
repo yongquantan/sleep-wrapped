@@ -133,16 +133,6 @@ class WrappedTest(unittest.TestCase):
             subprocess.run(cmd, check=False, env=env, capture_output=True).returncode, 0
         )
 
-    def test_recall(self):
-        with sqlite3.connect(self.home / ".recall.db") as db:
-            db.execute("create table sessions(session_id,timestamp)")
-            db.execute("create virtual table messages using fts5(session_id,role,text)")
-            db.execute("insert into sessions values ('a',1735732800000)")
-            for role in ("assistant", "user", "user"):
-                db.execute("insert into messages values ('a',?,'go to sleep')", (role,))
-        db.close()
-        self.assertEqual(w.recall_count(self.home, 2025, self.zone), 1)
-
     def test_csv_tz(self):
         p = self.home / "events.csv"
         p.write_text("timestamp,app\n2026-01-02T00:01:00,Claude\n")

@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from adapters import additional
 from imports import imported, label
-from moments import Input, find_moments, phrase
+from moments import demo_picks, record, review, verify
 from vendor.recall import parse_iso_timestamp
 
 HERE = Path(__file__).resolve().parent
@@ -218,29 +218,9 @@ def cleaned(rows, stories=False):
         seen[key].add(sec)
         try:
             event = label(app), sec, label(vendor[0] if vendor else None, "Unknown")
-            yield (*event, phrase(body)) if stories else event
+            yield (*event, body, sid) if stories else event
         except ValueError:
             print("Skipped invalid local display name", file=sys.stderr)
-
-
-def recall_count(home, year, zone):
-    """Read the existing Recall FTS index without building or updating it."""
-    path = home / ".recall.db"
-    if not path.is_file():
-        return None
-    query = """SELECT DISTINCT s.session_id, s.timestamp
-               FROM messages m JOIN sessions s USING(session_id)
-               WHERE messages MATCH '"go to sleep" OR "going to bed" OR "gonna sleep"'
-               AND m.role='user' AND length(m.text)<900 AND ltrim(m.text) NOT LIKE '<%'"""
-    try:
-        return sum(
-            1
-            for _, t in sql(path, query)
-            if t and dt.datetime.fromtimestamp(t / 1000, zone).year == year
-        )
-    except (sqlite3.Error, ValueError, TypeError, OSError):
-        print("Recall index unavailable. Skipping phrase count.", file=sys.stderr)
-        return None
 
 
 def demo(year, zone):
@@ -254,22 +234,38 @@ def demo(year, zone):
             app, provider = rng.choice(DEMO)
             yield app, int(when.timestamp()), provider
 
-    # Invented late-night exchanges only, after the random part of the demo.
     start = dt.datetime(year, 12, 22, 0, 7, tzinfo=zone)
     for i in range(38):
-        message = "I'm going to bed" if not i else "continue" if 11 <= i < 16 else ""
         yield (
             DEMO[(i // 7) % 3][0],
             int(start.timestamp()) + i * 80,
             "Unknown",
-            phrase(message),
+            ("I'm going to bed" if not i else "One more thing"),
+            "demo1",
         )
     for i in range(14):
         yield (
             "Pi",
-            int(start.timestamp()) + 86400 + i * 180,
+            int(start.timestamp()) + 86400 + i * 500,
             "Local",
-            phrase("Quick question" if not i else ""),
+            (
+                "Make this button smaller"
+                if not i
+                else "What if we just remove the button?"
+                if i == 13
+                else "Try again"
+            ),
+            "demo2",
+        )
+    for i, body in enumerate(
+        ["Which is best?", "Do you agree?", "Can you break the tie?"]
+    ):
+        yield (
+            DEMO[i][0],
+            int(start.timestamp()) + 172800 + i * 45,
+            "Unknown",
+            body,
+            "demo3",
         )
 
 
@@ -282,8 +278,8 @@ def aggregate(events, year, zone, now, stories=None):
         if day.year != year or day >= (now - dt.timedelta(hours=6)).date():
             continue
         if stories is not None and (when.hour >= 21 or when.hour < 6):
-            kind, words = flags[0] if flags else ("", "")
-            stories[day].append(Input(sec, app, kind, words))
+            body, sid = flags if flags else ("", None)
+            stories.append(record(when, app, body, sid))
         counts[day.isoformat(), when.hour, app, provider] += 1
     return [[*k, v] for k, v in sorted(counts.items())]
 
@@ -294,7 +290,7 @@ def main():
     p.add_argument("--tz", required=True, help="IANA zone, e.g. Asia/Singapore")
     p.add_argument("--out", type=Path, default=Path("sleep-wrapped.html"))
     p.add_argument(
-        "--no-moments", action="store_true", help="omit stories and phrase matching"
+        "--no-moments", action="store_true", help="generate aggregate statistics only"
     )
     p.add_argument("--demo", action="store_true", help="synthetic example only")
     p.add_argument(
@@ -318,15 +314,39 @@ def main():
         "--fields",
         type=json.loads,
         help="JSON mapping of timestamp, role and optional "
-        "harness/provider/event_id to export keys (supports nested keys)",
+        "harness/provider/event_id/session_id/text to export keys (supports nested keys)",
     )
     p.add_argument(
         "--user-value", default="user", help="exact human role in --fields mode"
     )
+    editor = p.add_mutually_exclusive_group()
+    editor.add_argument(
+        "--review",
+        type=Path,
+        help="write a private JSONL of late input excerpts for the running agent",
+    )
+    editor.add_argument(
+        "--picks",
+        type=Path,
+        help="verify the agent's stories against the original input records",
+    )
     args = p.parse_args()
-    stories = None if args.no_moments else defaultdict(list)
+    if (args.review or args.picks) and (args.no_moments or args.demo):
+        p.error("Use --review or --picks with personal sources only")
+    need_text = args.review or args.picks or (args.demo and not args.no_moments)
+    stories = [] if need_text else None
+    if not 1 <= args.year <= 9998:
+        p.error("Year must be between 1 and 9998")
     if args.fields is not None:
-        valid = {"timestamp", "role", "harness", "provider", "event_id", "text"}
+        valid = {
+            "timestamp",
+            "role",
+            "harness",
+            "provider",
+            "event_id",
+            "session_id",
+            "text",
+        }
         if (
             not args.files
             or not isinstance(args.fields, dict)
@@ -340,7 +360,7 @@ def main():
         p.error("Demo cannot be mixed with personal history")
     if not (args.demo or args.files or args.local):
         p.error("Choose --demo, --local or --import FILE")
-    if args.out.suffix.lower() != ".html" or args.out.exists():
+    if not args.review and (args.out.suffix.lower() != ".html" or args.out.exists()):
         p.error("Choose a new .html file")
     try:
         zone = ZoneInfo(args.tz)
@@ -379,11 +399,21 @@ def main():
             "No inputs on completed dates. Check year, source and timezone. "
             "For another tool use --import with timestamp,harness,provider rows."
         )
+    try:
+        if args.review:
+            review(stories, args.review)
+            print(len(stories), "private records for editorial review")
+            return
+        picks = []
+        if args.picks:
+            picks = json.loads(args.picks.read_text(encoding="utf-8"))
+        elif args.demo and stories:
+            picks = demo_picks(stories)
+        cards = verify(stories or [], picks)
+    except (ValueError, OSError) as exc:
+        p.error(str(exc))
     data = {
-        "recall": recall_count(Path.home(), args.year, zone)
-        if args.local and stories is not None
-        else None,
-        "moments": find_moments(stories, zone) if stories else [],
+        "moments": cards,
         "year": args.year,
         "zone": zone.key,
         "mode": mode,
