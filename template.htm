@@ -923,11 +923,11 @@
         </button>
       </div>
       <canvas id="poster" width="1080" height="1350"></canvas>
-      <p>
-        Check the wording before sharing. Only the image shown here will be
-        saved.
-      </p>
-      <button id="take" class="primary">Download PNG ↓</button>
+      <p id="exportStatus" role="status"></p>
+      <div class="actions" style="flex-wrap: wrap">
+        <button id="take" class="primary">Download PNG ↓</button>
+        <button id="copyImage" hidden>Copy image</button>
+      </div>
     </dialog>
     <script>
       const data = __DATA__;
@@ -1535,6 +1535,23 @@
               break;
             size -= 2;
           } while (size > 20);
+          // Keep a two-line headline or quote from ending in a lone short word.
+          if (weight >= 600 && lines.length === 2) {
+            const tokens = str.split(" ");
+            const width = (line) => c.measureText(line).width;
+            let best = Math.max(...lines.map(width));
+            for (let j = 1; j < tokens.length; j++) {
+              const pair = [
+                tokens.slice(0, j).join(" "),
+                tokens.slice(j).join(" "),
+              ];
+              const longer = Math.max(...pair.map(width));
+              if (longer < best) {
+                lines = pair;
+                best = longer;
+              }
+            }
+          }
           c.fillStyle = fill;
           c.textAlign = "left";
           lines.forEach((l, i) =>
@@ -1621,7 +1638,29 @@
               }
             : s,
         );
+        $("exportStatus").textContent =
+          "Check the wording before sharing. Only this image will be exported.";
+        $("copyImage").hidden =
+          !navigator.clipboard?.write || !window.ClipboardItem;
         $("preview").showModal();
+      };
+      $("copyImage").onclick = async () => {
+        try {
+          const png = new Promise((resolve, reject) =>
+            $("poster").toBlob(
+              (blob) => (blob ? resolve(blob) : reject()),
+              "image/png",
+            ),
+          );
+          await navigator.clipboard.write([
+            new ClipboardItem({ "image/png": png }),
+          ]);
+          $("exportStatus").textContent =
+            "Image copied. Paste it wherever you like.";
+        } catch {
+          $("exportStatus").textContent =
+            "Your browser couldn't copy the image. Use Download PNG instead.";
+        }
       };
       $("take").onclick = () => {
         let a = document.createElement("a");

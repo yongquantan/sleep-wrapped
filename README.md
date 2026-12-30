@@ -18,7 +18,7 @@ A hosted agent may send the excerpts it reads to its model provider. For just th
 
 ## What's inside
 
-- **Stories** pairs your words with the setup that makes them funny. Swipe, use the arrow keys or press Play stories. Check the private timeline, preview a card, then save it as a PNG.
+- **Stories** pairs your words with the setup that makes them funny. Swipe, use the arrow keys or press Play stories. Check the private timeline, preview a card, then download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
 - **Wind down** works backwards from a wake time. Copy a handoff for your agent, close the laptop and pick up in the morning.
 
