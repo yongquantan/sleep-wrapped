@@ -9,7 +9,13 @@ Use the checkout at https://github.com/yongquantan/sleep-wrapped. If given only 
 
 1. Identify the requested year, timezone and tools. Default to the current year and system IANA timezone. Ask if ambiguous. Run `python3 -m unittest`. For a personal report use `python3 wrapped.py --local --year YEAR --tz AREA/CITY --out /absolute/path/report.html`. The built-in readers and optional Recall index access are described in README.md. The agent running this skill can be different from every tool being measured.
 2. Check whether the user's harness appears in the available sources. If it is missing, **do not stop at the built-in list**. Follow the import steps below. For a cloud-only agent with no local history, use a supplied export, give the local command, or generate a clearly marked example with `--demo`.
-3. Confirm the resulting HTML opens, review source warnings and compare the midnight count to stdout. Check filters when available. Return the private file link, source coverage, surprising aggregate facts and one practical shutdown experiment. Missing history cannot establish sleep duration or quality.
+3. Confirm the resulting HTML opens, review source warnings and compare the midnight count to stdout. Check filters when available. Lead with the funniest supported moment, if any. Return the private file link, source coverage, surprising aggregate facts and one practical shutdown experiment. Missing history cannot establish sleep duration or quality.
+
+## Find the story
+
+Inspect the generated moment cards and their selected timestamps locally. Favor an unexpected sequence or a contradiction over a raw volume record. Keep the time, quoted wording and count accurate. Never turn a prompt into a claim that the agent completed the action. The timeline spans tools and can include unrelated conversations. Do not invent a moment when none qualifies.
+
+Save the strongest moment using **Save this moment** when local browser controls are available. Keep that PNG private for the user to review. It includes a clock time and can include a short phrase. The yearly summary is a separate export. Use `--no-moments` when the user wants aggregate counts only. Avoid pasting raw histories or private timeline details into a remote chat.
 
 ## Import any harness
 

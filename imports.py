@@ -8,6 +8,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from moments import phrase
+
 
 def label(value, default=None):
     if value is None or value == "":
@@ -57,6 +59,14 @@ def rows(path):
                     ).get("is_visually_hidden_from_conversation"):
                         yield {
                             "harness": "ChatGPT",
+                            "text": next(
+                                (
+                                    v
+                                    for v in (msg.get("content") or {}).get("parts", [])
+                                    if isinstance(v, str)
+                                ),
+                                "",
+                            ),
                             "timestamp": msg.get("create_time"),
                             "event_id": msg.get("id"),
                             "role": "user",
@@ -66,6 +76,7 @@ def rows(path):
                     if m.get("sender") == "human":
                         yield {
                             "harness": "Claude.ai",
+                            "text": m.get("text"),
                             "timestamp": m.get("created_at"),
                             "event_id": m.get("uuid"),
                             "role": "user",
@@ -101,7 +112,13 @@ def mapped(row, fields):
 
 
 def imported(
-    path, harness=None, provider=None, seen=None, fields=None, user_value="user"
+    path,
+    harness=None,
+    provider=None,
+    seen=None,
+    fields=None,
+    user_value="user",
+    stories=False,
 ):
     """Accept prefiltered flat rows. If an author is present, require a human."""
     seen = set() if seen is None else seen
@@ -161,7 +178,18 @@ def imported(
                     if key in seen:
                         continue
                     seen.add(key)
-                yield app, t, vendor
+                if stories:
+                    body = next(
+                        (
+                            row[k]
+                            for k in ("text", "prompt", "content", "message", "body")
+                            if isinstance(row.get(k), str)
+                        ),
+                        "",
+                    )
+                    yield app, t, vendor, phrase(body)
+                else:
+                    yield app, t, vendor
     except (TypeError, AttributeError, ValueError, KeyError, OverflowError, csv.Error):
         raise ValueError(
             f"Invalid export near record {max(1, index)}. "

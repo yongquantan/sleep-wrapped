@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from adapters import additional
 from imports import imported, label
+from moments import Input, find_moments, phrase
 from vendor.recall import parse_iso_timestamp
 
 HERE = Path(__file__).resolve().parent
@@ -199,7 +200,7 @@ def local(home):
             print(f"{name} coverage incomplete ({type(exc).__name__})", file=sys.stderr)
 
 
-def cleaned(rows):
+def cleaned(rows, stories=False):
     seen = defaultdict(set)
     for app, time, sid, body, *vendor in rows:
         if not isinstance(body, str):
@@ -216,7 +217,8 @@ def cleaned(rows):
             continue
         seen[key].add(sec)
         try:
-            yield label(app), sec, label(vendor[0] if vendor else None, "Unknown")
+            event = label(app), sec, label(vendor[0] if vendor else None, "Unknown")
+            yield (*event, phrase(body)) if stories else event
         except ValueError:
             print("Skipped invalid local display name", file=sys.stderr)
 
@@ -252,15 +254,36 @@ def demo(year, zone):
             app, provider = rng.choice(DEMO)
             yield app, int(when.timestamp()), provider
 
+    # Invented late-night exchanges only, after the random part of the demo.
+    start = dt.datetime(year, 12, 22, 0, 7, tzinfo=zone)
+    for i in range(38):
+        message = "I'm going to bed" if not i else "continue" if 11 <= i < 16 else ""
+        yield (
+            DEMO[(i // 7) % 3][0],
+            int(start.timestamp()) + i * 80,
+            "Unknown",
+            phrase(message),
+        )
+    for i in range(14):
+        yield (
+            "Pi",
+            int(start.timestamp()) + 86400 + i * 180,
+            "Local",
+            phrase("Quick question" if not i else ""),
+        )
 
-def aggregate(events, year, zone, now):
+
+def aggregate(events, year, zone, now, stories=None):
     # Name a night by the date of its evening. Finish every window at 06:00.
     counts = Counter()
-    for app, sec, provider in events:
+    for app, sec, provider, *flags in events:
         when = dt.datetime.fromtimestamp(sec, zone)
         day = (when - dt.timedelta(hours=6)).date()
         if day.year != year or day >= (now - dt.timedelta(hours=6)).date():
             continue
+        if stories is not None and (when.hour >= 21 or when.hour < 6):
+            kind, words = flags[0] if flags else ("", "")
+            stories[day].append(Input(sec, app, kind, words))
         counts[day.isoformat(), when.hour, app, provider] += 1
     return [[*k, v] for k, v in sorted(counts.items())]
 
@@ -270,6 +293,9 @@ def main():
     p.add_argument("--year", type=int, default=dt.date.today().year)
     p.add_argument("--tz", required=True, help="IANA zone, e.g. Asia/Singapore")
     p.add_argument("--out", type=Path, default=Path("sleep-wrapped.html"))
+    p.add_argument(
+        "--no-moments", action="store_true", help="omit stories and phrase matching"
+    )
     p.add_argument("--demo", action="store_true", help="synthetic example only")
     p.add_argument(
         "--local", action="store_true", help="read known local history paths"
@@ -298,8 +324,9 @@ def main():
         "--user-value", default="user", help="exact human role in --fields mode"
     )
     args = p.parse_args()
+    stories = None if args.no_moments else defaultdict(list)
     if args.fields is not None:
-        valid = {"timestamp", "role", "harness", "provider", "event_id"}
+        valid = {"timestamp", "role", "harness", "provider", "event_id", "text"}
         if (
             not args.files
             or not isinstance(args.fields, dict)
@@ -326,15 +353,25 @@ def main():
         mode = "Demo"
     else:
         seen = set()
-        sources = [cleaned(local(Path.home()))] if args.local else []
+        sources = (
+            [cleaned(local(Path.home()), stories is not None)] if args.local else []
+        )
         sources.extend(
-            imported(f, args.harness, args.provider, seen, args.fields, args.user_value)
+            imported(
+                f,
+                args.harness,
+                args.provider,
+                seen,
+                args.fields,
+                args.user_value,
+                stories is not None,
+            )
             for f in args.files
         )
         events = chain.from_iterable(sources)
         mode = ("Local + import" if args.local else "Import") if args.files else "Local"
     try:
-        rows = aggregate(events, args.year, zone, now)
+        rows = aggregate(events, args.year, zone, now, stories)
     except (ValueError, OSError, OverflowError) as exc:
         p.error(str(exc))
     if not rows:
@@ -343,7 +380,10 @@ def main():
             "For another tool use --import with timestamp,harness,provider rows."
         )
     data = {
-        "recall": recall_count(Path.home(), args.year, zone) if args.local else None,
+        "recall": recall_count(Path.home(), args.year, zone)
+        if args.local and stories is not None
+        else None,
+        "moments": find_moments(stories, zone) if stories else [],
         "year": args.year,
         "zone": zone.key,
         "mode": mode,

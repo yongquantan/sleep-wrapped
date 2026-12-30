@@ -302,6 +302,77 @@
         font-size: 11px;
       }
     }
+    #moments {
+      margin-top: 28px;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr);
+      gap: 7%;
+      align-items: center;
+    }
+    #poster {
+      width: 100%;
+      display: block;
+      border-radius: 18px;
+    }
+    #pager:not([hidden]) {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-top: 18px;
+      justify-content: center;
+    }
+    #pager button {
+      font-size: 21px;
+      padding: 3px 19px;
+    }
+    #take {
+      background: var(--acid);
+      color: #15132a;
+      margin-top: 18px;
+      font-size: 15px;
+    }
+    #proof {
+      padding: 0;
+      margin: 16px 0;
+      list-style: none;
+      font-size: 15px;
+    }
+    #proof li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      overflow-wrap: anywhere;
+    }
+    #proof time {
+      font: bold 14px monospace;
+      color: var(--acid);
+      display: inline-block;
+      margin-right: 18px;
+      white-space: pre;
+    }
+    #quote {
+      font-weight: 600;
+      margin: 0 0 26px;
+      font-size: clamp(18px, 2vw, 23px);
+    }
+    #moments .legend {
+      margin: 10px 0;
+    }
+    @media (max-width: 670px) {
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+        align-items: stretch;
+      }
+      #take {
+        width: 100%;
+      }
+      #proof time {
+        margin-right: 12px;
+      }
+    }
   </style>
   <main>
     <header>
@@ -351,6 +422,30 @@
         </g>
       </svg>
     </div>
+    <section id="moments" hidden>
+      <div class="label">After hours / All tools · Full year</div>
+      <h2>Things I did past bedtime.</h2>
+      <div class="pair">
+        <div>
+          <canvas id="poster" width="1080" height="1350" role="img"></canvas>
+          <div id="pager">
+            <button id="prev" aria-label="Previous moment">←</button
+            ><small id="pos"></small
+            ><button id="next" aria-label="Next moment">→</button>
+          </div>
+        </div>
+        <div>
+          <p id="quote" aria-live="polite"></p>
+          <div class="label">Private timeline · Selected inputs</div>
+          <ol id="proof"></ol>
+          <button id="take">Save this moment ↓</button>
+          <p class="legend">
+            Only the card goes into the PNG. Review the time and wording before
+            sharing.
+          </p>
+        </div>
+      </div>
+    </section>
     <nav>
       <div id="apps" role="group" aria-label="Harness"></div>
       <label class="label"
@@ -432,12 +527,13 @@
       </p>
       <p>
         The planner reserves 8½ hours in bed and one hour away from screens as
-        an example. Adapt it to your needs. This report contains daily and
-        hourly counts. Keep it private. The PNG includes only totals, year,
-        window, a filtered indicator and a demo label when applicable. Harness
-        means the tool you used. Provider means the service behind it when
-        recorded. Unknown includes records without a provider label. Labels are
-        kept in this private report and omitted from the PNG.
+        an example. Adapt it to your needs. This report contains activity counts
+        and selected timestamps. Moments can include short matched phrases. Keep
+        it private. The summary PNG includes only totals, year, window, a
+        filtered indicator and a demo label when applicable. Harness means the
+        tool you used. Provider means the service behind it when recorded.
+        Unknown includes records without a provider label. Labels are kept in
+        this private report and omitted from the PNG.
       </p>
     </details>
     <footer>
@@ -702,6 +798,128 @@
           (choice === null && !provider ? "All" : "Filtered"),
         best + " nights in a row",
       ];
+    }
+    // Keep the photo-ready canvas separate from the private source trace.
+    function showMoment(index) {
+      const list = data.moments;
+      current = (index + list.length) % list.length;
+      const item = list[current],
+        proof = item.trace,
+        last = proof.at(-1);
+      $("pos").textContent = current + 1 + " / " + list.length;
+      $("proof").replaceChildren();
+      for (const [iso, tool] of proof) {
+        const li = document.createElement("li"),
+          time = document.createElement("time");
+        time.dateTime = iso;
+        time.textContent = iso.slice(5, 10) + "  " + iso.slice(11, 19);
+        li.append(time, document.createTextNode(tool));
+        $("proof").append(li);
+      }
+      $("quote").textContent =
+        item.headline + " " + item.caption + " " + item.punchline;
+      const canvas = $("poster"),
+        c = canvas.getContext("2d");
+      canvas.setAttribute("aria-label", $("quote").textContent);
+      const dark = "#191530",
+        acid = "#dcfa77",
+        lilac = "#c7b9ff";
+      const paper = ["#c7b9ff", "#dcfa77", "#ffac91"][current % 3];
+      c.fillStyle = paper;
+      c.fillRect(0, 0, 1080, 1350);
+      c.fillStyle = dark;
+      c.font = "bold 36px monospace";
+      c.fillText("✦  SLEEP WRAPPED  /  " + data.year, 70, 96);
+      c.fillText(data.mode === "Demo" ? "DEMO" : "★", 910, 96);
+      c.fillRect(70, 142, 940, 4);
+      // Draw the sleeping moon with a dark crescent and a sleepy face.
+      c.save();
+      c.translate(881, 309);
+      c.rotate(0.19);
+      c.beginPath();
+      c.arc(0, 0, 111, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = paper;
+      c.beginPath();
+      c.arc(53, -51, 106, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = paper;
+      c.lineWidth = 7;
+      c.lineCap = "round";
+      for (const x of [-77, -34]) {
+        c.beginPath();
+        c.arc(x, 18, 12, 0, Math.PI);
+        c.stroke();
+      }
+      c.beginPath();
+      c.ellipse(-55, 55, 6, 10, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = dark;
+      c.font = "900 56px sans-serif";
+      c.fillText("z", -2, -14);
+      c.fillText("Z", 42, -66);
+      c.restore();
+      const mark = item.kind === "software" ? last : proof[0];
+      c.font = "bold 94px monospace";
+      c.fillText(mark[0].slice(11, 19), 70, 320);
+      function lines(str, size, weight, y, height, max) {
+        let parts;
+        do {
+          c.font = weight + " " + size + "px Arial, sans-serif";
+          parts = [""];
+          for (let word of str.split(" ")) {
+            const next = (parts.at(-1) + " " + word).trim();
+            if (c.measureText(next).width > 936 && parts.at(-1))
+              parts.push(word);
+            else parts[parts.length - 1] = next;
+          }
+          if (
+            parts.length <= max &&
+            parts.every((s) => c.measureText(s).width <= 936)
+          )
+            break;
+          size -= 2;
+        } while (size > 28);
+        const gap = size * 1.04;
+        for (const [i, line] of parts.entries())
+          c.fillText(
+            line,
+            70,
+            y + height / 2 + (i - (parts.length - 1) / 2) * gap + size * 0.32,
+            936,
+          );
+      }
+      lines(item.headline, 126, "900", 398, 275, 2);
+      lines(item.caption, 62, "600", 696, 242, 3);
+      c.fillStyle = dark;
+      c.fillRect(0, 979, 1080, 371);
+      c.fillStyle = paper === acid ? lilac : acid;
+      lines(
+        item.punchline,
+        item.kind === "software" ? 101 : 66,
+        "900",
+        1000,
+        197,
+        2,
+      );
+      c.fillStyle = "#fff9ed";
+      c.font = "bold 34px monospace";
+      c.fillText("github.com/yongquantan/sleep-wrapped", 70, 1280);
+    }
+    let current = 0;
+    if (data.moments.length) {
+      $("moments").hidden = false;
+      $("pager").hidden = data.moments.length === 1;
+      $("prev").onclick = () => showMoment(current - 1);
+      $("next").onclick = () => showMoment(current + 1);
+      $("take").onclick = () => {
+        const a = document.createElement("a");
+        a.href = $("poster").toDataURL();
+        a.download =
+          "sleep-wrapped-" + data.year + "-moment-" + (current + 1) + ".png";
+        a.click();
+      };
+      showMoment(0);
     }
     render();
     $("save").onclick = () => {

@@ -1,6 +1,10 @@
 # Sleep Wrapped 🌙
 
-How often did “one more prompt” turn into 2 am?
+“I’m going to bed.” 37 prompts later, it was still the same night.
+
+Sleep Wrapped finds the funny bits in your late-night AI history and makes them into shareable cards. Here’s a fictional example.
+
+<img src="example-moment.png" width="320" alt="Synthetic example with 37 more prompts in 49 minutes after saying I’m going to bed">
 
 Give this line to a coding agent **on the machine where you use your AI tools**.
 
@@ -31,6 +35,17 @@ python3 wrapped.py --local --year 2026 --tz Asia/Singapore --out ../my-wrapped.h
 ```
 
 Replace the timezone with yours. Open the HTML in a browser with JavaScript enabled. Pick a fresh output filename each run. The generator refuses to overwrite existing files.
+
+## Things I did past bedtime
+
+The first carousel shows highlights across the whole year. The filters below it change the charts only. Each card has a private timeline so you can check the joke before saving a PNG.
+
+- **With text**, the local matcher looks for a sign-off followed by more messages, a “quick question” that took a while, repeated commands, a victory followed by a reversal, and unusually well-timed requests to launch sleep-related software. It recognizes a limited set of phrases, mainly in English, near the start of a user input. It can miss jokes or misread context.
+- **With timestamps alone**, you can still catch a five-minute sprint across three or more tools, six inputs in ten minutes, or a prompt right as the clock struck midnight. If nothing matches, there is no carousel.
+- **For imports**, include an explicit user role and optional `text` when you want phrase matching. You can map `text` with `--fields`. Keep all exports local. The matcher uses only short literal phrases from its vocabulary. It does not call a model.
+- **For counts only**, add `--no-moments`. This omits cards, exact event times and the optional Recall aside.
+
+A follow-up sequence can start from 9 pm, must reach the midnight–06:00 window and ends at a gap longer than one hour or at 06:00. A sign-off needs three subsequent inputs and at least two minutes. “Quick” needs eight subsequent inputs. These counts span tools and topics. A prompt on a card can include a command or a reply. Time between messages does not measure continuous work.
 
 ## What the numbers mean
 
@@ -91,10 +106,10 @@ python3 wrapped.py --year 2026 --tz UTC --import custom.jsonl --harness "My agen
   --user-value person --out ../custom.html
 ```
 
-In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harness` and `event_id`. Keys are column names or dotted JSON paths. The human role match is exact. Mapping applies to each flat row of all imported files. Preselect only human events when the same role is also used for background tasks. If your only data is total usage, API calls, assistant responses or session modification times, there is no reliable way to reconstruct your prompt schedule.
+In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harness`, `event_id` and `text`. Keys are column names or dotted JSON paths. The human role match is exact. Mapping applies to each flat row of all imported files. Preselect only human events when the same role is also used for background tasks. If your only data is total usage, API calls, assistant responses or session modification times, there is no reliable way to reconstruct your prompt schedule.
 
 ## Privacy
 
-The generator works offline. It processes messages locally and writes counts by date, hour, harness and provider, plus an optional Recall count. The HTML contains sensitive activity patterns. Keep it outside shared folders. The PNG omits dates, paths, session IDs, custom labels and message text. Check it before sharing. A hosted agent may receive anything you paste into it. You can run the commands yourself to keep all results on your machine.
+The generator works offline. It processes messages locally and writes counts by date, hour, harness and provider, plus an optional Recall count. The HTML contains sensitive activity patterns. Keep it outside shared folders. With highlights enabled, the HTML also contains selected event times and short matched phrases. A moment PNG contains the visible card, including a time of day and possibly a short quote. It omits the private timeline, exact date and tool names. The summary PNG omits phrases and exact event times. Check the preview before sharing either one. A hosted agent may receive anything you paste into it. You can run the commands yourself to keep all results on your machine.
 
 Contributions are welcome with synthetic fixtures only. MIT license.
