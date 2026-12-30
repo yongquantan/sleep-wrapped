@@ -81,6 +81,24 @@ class Moments(unittest.TestCase):
         self.assertEqual(verify([non_english], [pick])[0]["punchline"], pick["quote"])
         self.assertEqual(verify(self.events, []), [])
 
+    def test_illustrations_and_optional_callback(self):
+        pick = dict(self.story, art="cursor", award="Second-guess a scarf.")
+        card = verify(self.events, [pick])[0]
+        self.assertEqual(card["art"], pick["art"])
+        self.assertEqual(card["award"], pick["award"])
+        self.assertNotIn("award", verify(self.events, [self.story])[0])
+        for change in (
+            {"art": "URL"},
+            {"art": ["moon"]},
+            {"award": "x" * 57},
+            {"award": "user@example.com"},
+            {"award": '"a made-up quote"'},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify(self.events, [dict(pick, **change)])
+        with self.assertRaises(ValueError):
+            verify(self.events, [self.story, pick])
+
     def test_reject_invention_and_ambiguous_evidence(self):
         ids = self.story["events"]
         for change in (
@@ -283,6 +301,12 @@ class Moments(unittest.TestCase):
         self.run_cli("--demo", "--out", "demo.html")
         d = self.data("demo.html")
         self.assertEqual(len(d["moments"]), 3)
+        self.assertEqual(len({m["art"] for m in d["moments"]}), 3)
+        self.assertIn("award", d["moments"][0])
+        html = (self.root / "demo.html").read_text()
+        for script in ("illustrations.js", "stories.js", "posters.js"):
+            self.assertIn((HERE / script).read_text(), html)
+        self.assertNotIn("<script src", html)
         story = d["moments"][0]
         self.assertEqual(story["quote_index"], 0)
         self.assertEqual(len({t for _, t in story["trace"]}), 3)

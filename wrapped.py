@@ -420,6 +420,11 @@ def main():
         "rows": rows,
     }
     page = (HERE / "template.htm").read_text(encoding="utf-8")
+    # Inline the player before inserting JSON. User text must never be templated.
+    for asset in ("illustrations.js", "stories.js", "posters.js"):
+        page = page.replace(
+            f"/* {asset} */", (HERE / asset).read_text(encoding="utf-8")
+        )
     with open(
         args.out,
         "x",

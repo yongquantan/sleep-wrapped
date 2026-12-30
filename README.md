@@ -14,19 +14,27 @@ A hosted agent may send the excerpts it reads to its model provider. For just th
 
 [Download the interactive demo](https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html) · Save the file and open it in your browser. All demo conversations and numbers are fictional.
 
-[![The demo shows a 49-minute goodnight, an animated dotted moon clock and a quote](preview.png)](https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html)
+<a href="https://raw.githubusercontent.com/yongquantan/sleep-wrapped/main/demo.html">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="preview.png">
+    <img src="preview.webp" alt="A fictional 49-minute goodnight, the night-count quiz, a tool race and a group project award">
+  </picture>
+</a>
 
 ## What's inside
 
-- **Stories** pairs your words with the setup that makes them funny. Swipe, use the arrow keys or press Play stories. Check the private timeline, preview a card, then download a PNG or copy the image in supported browsers.
+- **Stories** opens with your own words and a little animation. Guess how many nights you prompted after midnight, explore your busiest hour and watch your top five tools change places month by month. Drag the time slider to settle a debate.
+- **The last card** brings the strongest joke back as a personal award when your agent finds a good one. Preview any story and download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
 - **Wind down** works backwards from a wake time. Copy a handoff for your agent, close the laptop and pick up in the morning.
 
-<img src="example-moment.png" width="310" alt="A fictional exported story about sending 37 more prompts after saying goodnight">
+Swipe or use the arrow keys to move through stories. Press Play for a hands-free recap. Tap a drawing to replay it, or use Pause motion for a still version. The player also respects your system’s reduced motion setting. The quiz appears when at least three dates have activity and one has late prompts. The race uses a slider when it spans more than one month.
+
+<img src="example-moment.png" width="310" alt="A fictional exported story about sending 37 more prompts after saying goodnight"> <img src="example-award.png" width="310" alt="The final card turns the same goodnight into a group project award">
 
 ## What finds the funny moments?
 
-The agent you already use. [SKILL.md](SKILL.md) has it read sequences of messages across conversations, check the context and write the setup. The generator checks every quote against the original user messages, puts the clock on the quoted line and builds the recap. There's no joke dictionary, extra AI service or additional API key. Your agent makes the editorial calls. Check its interpretation before sharing.
+The agent you already use. [SKILL.md](SKILL.md) has it read sequences of messages across conversations, check the context, write the setup, choose an illustration and optionally give you a very specific award. The generator verifies the quote against the cited excerpts and labels it with the time and tool on that message. There's no joke dictionary, extra AI service or additional API key. Your agent makes the editorial calls. Check its interpretation before sharing.
 
 A time and a tool name are enough for the charts. Stories also need user message text. The generator alone gives you numbers and graphs. The agent adds personal stories when it finds something worth telling.
 
@@ -71,6 +79,7 @@ Review includes user inputs from 9 pm through 5:59 am, with excerpts up to 420 c
 - An **input** is a saved user message, reply or command. A single input can be enough to count a night. Some tools write scripted inputs as users, and some conversations disappear as history rotates.
 - An **active date** runs from 06:00 until just before 06:00 the following morning. A Tuesday 02:00 message belongs to Monday night. Only completed dates with activity enter the denominator. Changing tools resets the provider filter. The selected year refers to the evening date. Travel is normalized to one timezone.
 - The default **late window** is midnight through 05:59. Its start is adjustable. The busiest hour and the comparison with the 11 pm hour use the full selected app history, independent of that cutoff. The streak requires consecutive calendar dates.
+- The year dial has one dot per date, grouped by month. Bright dots mark late nights. The percentage uses active dates. The tool race uses cumulative late prompts through each month, from the first month with late activity to the last. The sliders in Stories explore the full year. Only Activity responds to filters.
 - The report measures activity. It cannot determine when you slept, how long you were awake, or why. The wake-time planner is an adjustable example with an 8½-hour sleep opportunity. See [CDC sleep guidance](https://www.cdc.gov/sleep/about/index.html).
 
 ## Local sources and limits
@@ -131,7 +140,11 @@ In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harnes
 The Python generator and the HTML run offline. The agent running the skill has its own data policy. With a hosted agent, excerpts it reads can leave your machine. For a fully local review use a local agent, or run the numbers-only command yourself.
 
 - Keep reports, exports and intermediate files out of shared folders. The temporary review contains **real conversation excerpts**, timestamps and opaque identifiers. It masks some common sensitive strings, but can miss private information. Delete the temporary review and picks after checking your report.
-- The HTML contains counts by evening date, hour, tool and provider. Edited stories add only the chosen title, setup, quote and selected timeline times and tool names. The HTML does not include the review file or original thread IDs.
-- The image preview shows what you would share. Story images can include quotes, names of tools and clock times. Rankings show tool labels. Summary images omit quotes, tool names and individual timestamps. No PNG includes the private timeline. Nothing is posted automatically.
+- The HTML contains counts by evening date, hour, tool and provider. Stories add the selected title, setup, quote, illustration choice, optional award and timeline times and tool names. The HTML does not include the review file or original thread IDs.
+- The image preview shows what you would share. Story images can include quotes, names of tools and clock times. Rankings show tool labels. The final card can include the editorial award. Activity summaries omit quotes, tool names and individual timestamps. No PNG includes the private timeline. Nothing is posted automatically.
 
-Contributions are welcome with synthetic fixtures only. MIT license.
+## Contributing
+
+Use synthetic fixtures only. Run `python3 -m unittest` to check imports and story validation. If you change the story player, rebuild `demo.html` in a fresh path with `--demo --year 2026 --tz UTC` and replace the checked-in demo. Run `node test_player.cjs` if Playwright and its Chromium browser are available. The browser check runs offline against the fictional demo. No JavaScript packages are needed to generate or view a recap.
+
+MIT license.

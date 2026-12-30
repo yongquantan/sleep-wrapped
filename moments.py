@@ -72,6 +72,9 @@ def safe(value, limit):
     return value.strip()
 
 
+ART = ("moon", "alarm", "laptop", "cursor", "chat", "bulb", "hourglass")
+
+
 def verify(events, picks):
     """Resolve evidence from original logs. Never serialize unselected excerpts."""
     by_id = {r["id"]: r for r in events}
@@ -102,15 +105,23 @@ def verify(events, picks):
                 raise ValueError("Choose a quote unique to one of these events")
             if any(c in title + setup for c in '“”"'):
                 raise ValueError("Use the quote field for direct quotations")
-            result.append(
-                {
-                    "headline": title,
-                    "caption": setup,
-                    "punchline": quote,
-                    "quote_index": quoted[0],
-                    "trace": [[r["at"], r["tool"]] for r in evidence],
-                }
-            )
+            art = pick.get("art", ART[(i - 1) % len(ART)])
+            if art not in ART:
+                raise ValueError("Choose one illustration from " + ", ".join(ART))
+            card = {
+                "art": art,
+                "headline": title,
+                "caption": setup,
+                "punchline": quote,
+                "quote_index": quoted[0],
+                "trace": [[r["at"], r["tool"]] for r in evidence],
+            }
+            if "award" in pick:
+                award = safe(pick["award"], 56)
+                if i != 1 or any(c in award for c in '“”"'):
+                    raise ValueError("Use an unquoted award on the first story only")
+                card["award"] = award
+            result.append(card)
         except (KeyError, TypeError, ValueError) as exc:
             reason = (
                 str(exc)
@@ -144,7 +155,9 @@ def demo_picks(events):
         ),
     ]
     picks = []
-    for (title, setup, quote), rows in zip(copy, groups.values()):
+    for (title, setup, quote), rows, art in zip(
+        copy, groups.values(), ("moon", "cursor", "chat")
+    ):
         # Show each participating tool and the final message on the timeline.
         selected = [rows[0]]
         seen = {rows[0]["tool"]}
@@ -159,6 +172,9 @@ def demo_picks(events):
                 "setup": setup,
                 "quote": quote,
                 "events": [r["id"] for r in selected],
+                "art": art,
             }
         )
+    if picks:
+        picks[0]["award"] = "Turn goodnight into a group project."
     return picks

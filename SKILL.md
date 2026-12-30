@@ -33,12 +33,17 @@ If a user gives you [the repository](https://github.com/yongquantan/sleep-wrappe
        "events": ["first-event-id", "later-event-id"],
        "title": "Winter lasted five minutes.",
        "setup": "At 1:20 am I asked for a scarf on the goose in my drawing. Five minutes later I had a correction.",
-       "quote": "Give the scarf back to the other goose."
+       "quote": "Give the scarf back to the other goose.",
+       "art": "chat",
+       "award": "Run wardrobe for two geese."
      }
    ]
    ```
 
    Replace this fictional example entirely. Use 1–8 distinct IDs per story in time order, up to 8 stories. Write a short title (54 characters maximum), setup (165) and exact continuous quote (76) found in only one cited excerpt. Put all direct speech in `quote`, without outer quotation marks. Never quote across a redaction. If no user text is available, make a numbers-only recap. Keep the private JSON local with restricted permissions.
+
+6. Direct the visuals yourself. Choose an optional `art` for each story from `moon`, `alarm`, `laptop`, `cursor`, `chat`, `bulb` or `hourglass`. Pick the image that helps the joke land. Vary it across the stories when that fits. The default cycles through the drawings.
+7. The first story can supply one optional `award` for the last card. Write a short verb phrase to finish “Most likely to …” (56 characters maximum). Use a specific observation from that story. Check it against the evidence, keep it kind, leave out direct quotes, and skip it if it adds nothing. A summary card still appears without an award.
 
 ## Render and check
 
@@ -49,7 +54,7 @@ python3 wrapped.py --local --year 2026 --tz Asia/Singapore \
   --picks /private/folder/picks.json --out /private/folder/Sleep-Wrapped.html
 ```
 
-Open the HTML locally when possible. Check the first story, its private timeline, Activity count against stdout, and image preview. Save the strongest PNG locally for the user if browser controls permit. Do not share it externally. Clean up your own temporary review and picks files when finished. Never delete source histories or user-supplied exports.
+Open the HTML locally when possible. Check the first story, its private timeline, the quiz answer against the Activity count and stdout, and the final card preview. If the tool ranking spans several months, compare the last month to the overall totals. Save the strongest PNG locally for the user if browser controls permit. Do not share it externally. Clean up your own temporary review and picks files when finished. Never delete source histories or user-supplied exports.
 
 Return the private recap, the most memorable supported moment, a surprising number, coverage gaps and one realistic evening experiment. Say what the numbers measure. Missing records do not establish sleep duration or quality.
 
