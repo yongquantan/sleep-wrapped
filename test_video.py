@@ -126,6 +126,33 @@ class Video(unittest.TestCase):
         self.assertEqual(self.options()["fps"], 30)
         self.assertEqual(self.options("--fps", "60")["fps"], 60)
 
+    def test_report_embeds_only_the_mix_for_its_distinct_late_nights(self):
+        tracks = {
+            name: base64.b64encode((HERE / name).read_bytes()).decode()
+            for name in (
+                "soundtrack-calm.m4a",
+                "soundtrack-sparse.m4a",
+                "soundtrack.m4a",
+            )
+        }
+        for count, expected in (
+            (0, "soundtrack-calm.m4a"),
+            (1, "soundtrack-calm.m4a"),
+            (2, "soundtrack-sparse.m4a"),
+            (19, "soundtrack-sparse.m4a"),
+            (20, "soundtrack.m4a"),
+        ):
+            with self.subTest(count=count):
+                rows = [["2026-01-31", 6, "Example", "Unknown", 80]]
+                for i in range(1, count + 1):
+                    for hour in (0, 5):
+                        rows.append([f"2026-01-{i:02}", hour, "Example", "Unknown", 25])
+                page = build_html({**self.data, "rows": rows, "moments": []})
+                self.assertEqual(
+                    [name for name, audio in tracks.items() if audio in page],
+                    [expected],
+                )
+
     def test_previous_report_is_data_only(self):
         marker = "</script><script>unexpectedCommand()</script>"
         self.data["moments"][0]["caption"] = marker

@@ -305,7 +305,8 @@ def build_html(data):
         page = page.replace(
             f"/* {asset} */", (HERE / asset).read_text(encoding="utf-8")
         )
-    score = base64.b64encode((HERE / "soundtrack.m4a").read_bytes()).decode("ascii")
+    track = HERE / video.soundtrack(data["rows"])
+    score = base64.b64encode(track.read_bytes()).decode("ascii")
     page = page.replace("__SCORE__", score)
     assets = logos.bundle(data)
     page = page.replace("__LOGOS__", json.dumps(assets, separators=(",", ":")))
@@ -500,7 +501,7 @@ def main():
         args.out,
         dates,
         "active date," if dates == 1 else "active dates,",
-        len({r[0] for r in rows if r[1] < 6}),
+        video.late_nights(rows),
         "with midnight–06:00 activity",
     )
 

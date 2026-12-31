@@ -66,6 +66,21 @@ def has_options(args):
     )
 
 
+def late_nights(rows):
+    return len({day for day, hour, _, _, count in rows if hour < 6 and count})
+
+
+def soundtrack(rows):
+    # Only the opening differs. The first and last lights line up at 0
+    # and 3.5 seconds whenever the calendar has at least two late nights.
+    nights = late_nights(rows)
+    if nights < 2:
+        return "soundtrack-calm.m4a"
+    if nights < 20:
+        return "soundtrack-sparse.m4a"
+    return "soundtrack.m4a"
+
+
 def settings(args, data):
     count = len(data["moments"])
     saved = data.get("video", {})
@@ -89,8 +104,7 @@ def settings(args, data):
     shape = args.format or saved.get("format", "vertical")
     # The first dot is on frame zero. The other dates have 3.5 seconds
     # to light up in order, matching the editor's automatic rate in film.js.
-    nights = {day for day, hour, _, _, n in data["rows"] if hour < 6 and n}
-    fps = args.fps or saved.get("fps", 60 if len(nights) > 106 else 30)
+    fps = args.fps or saved.get("fps", 60 if late_nights(data["rows"]) > 106 else 30)
     if shape not in ("vertical", "feed", "wide") or fps not in (30, 60):
         raise ValueError("Unsupported video format or frame rate")
     icons_only = not args.hide_labels and (
