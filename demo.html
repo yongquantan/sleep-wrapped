@@ -294,6 +294,25 @@
         letter-spacing: 0.012em;
         font-variant-numeric: tabular-nums;
       }
+      .kicker:has(.toolLogo)::before {
+        display: none;
+      }
+      .kicker .toolLogo {
+        width: 1.65em;
+        height: 1.65em;
+        border-radius: 26%;
+        padding: 0.24em;
+        background: #fffdf7;
+        object-fit: contain;
+        flex: none;
+      }
+      .kicker .toolLogo[data-logo="codex-color"] {
+        padding: 0.08em;
+      }
+      .kicker .toolLogo[data-logo="amp"],
+      .kicker .toolLogo[data-logo="insomnia"] {
+        padding: 0;
+      }
       .kicker::before {
         content: "";
         width: 9px;
@@ -1779,6 +1798,22 @@ body:has(#studio[open]) {
   }
 }
 
+#filmLabels {
+  font: inherit;
+  font-size: 13px;
+  color: #f8f5ff;
+  padding: 5px 7px;
+  background: #292932;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+}
+@media (max-width: 390px) {
+  #filmLabels {
+    font-size: 12px;
+    padding: 5px 2px;
+  }
+}
+
     </style>
   </head>
   <body>
@@ -2131,9 +2166,13 @@ body:has(#studio[open]) {
                 <input type="checkbox" role="switch" id="filmMusic" checked
               /></label>
               <label for="filmLabels" id="labelToggle"
-                >Tool &amp; time labels
-                <input type="checkbox" role="switch" id="filmLabels" checked
-              /></label>
+                >Tools
+                <select id="filmLabels">
+                  <option value="full">Logos + labels</option>
+                  <option value="logos">Logos only</option>
+                  <option value="off">Hidden</option>
+                </select>
+              </label>
             </div>
           </fieldset>
           <div class="studioFoot">
@@ -2242,6 +2281,29 @@ body:has(#studio[open]) {
       const full = count(data.rows, 24),
         tools = [...new Set(data.rows.map((r) => r[2]))].sort(),
         reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      /* MIT License
+
+Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */
+      const logoFiles = {"codex-color":{"svg":"PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkNvZGV4PC90aXRsZT48cGF0aCBkPSJNMTkuNTAzIDBINC40OTZBNC40OTYgNC40OTYgMCAwMDAgNC40OTZ2MTUuMDA3QTQuNDk2IDQuNDk2IDAgMDA0LjQ5NiAyNGgxNS4wMDdBNC40OTYgNC40OTYgMCAwMDI0IDE5LjUwM1Y0LjQ5NkE0LjQ5NiA0LjQ5NiAwIDAwMTkuNTAzIDB6IiBmaWxsPSIjZmZmIj48L3BhdGg+PHBhdGggZD0iTTkuMDY0IDMuMzQ0YTQuNTc4IDQuNTc4IDAgMDEyLjI4NS0uMzEyYzEgLjExNSAxLjg5MS41NCAyLjY3MyAxLjI3NS4wMS4wMS4wMjQuMDE3LjAzNy4wMjFhLjA5LjA5IDAgMDAuMDQzIDAgNC41NSA0LjU1IDAgMDEzLjA0Ni4yNzVsLjA0Ny4wMjIuMTE2LjA1N2E0LjU4MSA0LjU4MSAwIDAxMi4xODggMi4zOTljLjIwOS41MS4zMTMgMS4wNDEuMzE1IDEuNTk1YTQuMjQgNC4yNCAwIDAxLS4xMzQgMS4yMjMuMTIzLjEyMyAwIDAwLjAzLjExNWMuNTk0LjYwNy45ODggMS4zMyAxLjE4MyAyLjE3LjI4OSAxLjQyNS0uMDA3IDIuNzEtLjg4NyAzLjg1NGwtLjEzNi4xNjZhNC41NDggNC41NDggMCAwMS0yLjIwMSAxLjM4OC4xMjMuMTIzIDAgMDAtLjA4MS4wNzZjLS4xOTEuNTUxLS4zODMgMS4wMjMtLjc0IDEuNDk0LS45IDEuMTg3LTIuMjIyIDEuODQ2LTMuNzExIDEuODM4LTEuMTg3LS4wMDYtMi4yMzktLjQ0LTMuMTU3LTEuMzAyYS4xMDcuMTA3IDAgMDAtLjEwNS0uMDI0Yy0uMzg4LjEyNS0uNzguMTQzLTEuMjA0LjEzOGE0LjQ0MSA0LjQ0MSAwIDAxLTEuOTQ1LS40NjYgNC41NDQgNC41NDQgMCAwMS0xLjYxLTEuMzM1Yy0uMTUyLS4yMDItLjMwMy0uMzkyLS40MTQtLjYxN2E1LjgxIDUuODEgMCAwMS0uMzctLjk2MSA0LjU4MiA0LjU4MiAwIDAxLS4wMTQtMi4yOTguMTI0LjEyNCAwIDAwLjAwNi0uMDU2LjA4NS4wODUgMCAwMC0uMDI3LS4wNDggNC40NjcgNC40NjcgMCAwMS0xLjAzNC0xLjY1MSAzLjg5NiAzLjg5NiAwIDAxLS4yNTEtMS4xOTIgNS4xODkgNS4xODkgMCAwMS4xNDEtMS42Yy4zMzctMS4xMTIuOTgyLTEuOTg1IDEuOTMzLTIuNjE4LjIxMi0uMTQxLjQxMy0uMjUxLjYwMS0uMzMuMjE1LS4wODkuNDMtLjE2NC42NDYtLjIyN2EuMDk4LjA5OCAwIDAwLjA2NS0uMDY2IDQuNTEgNC41MSAwIDAxLjgyOS0xLjYxNSA0LjUzNSA0LjUzNSAwIDAxMS44MzctMS4zODh6bTMuNDgyIDEwLjU2NWEuNjM3LjYzNyAwIDAwMCAxLjI3MmgzLjYzNmEuNjM3LjYzNyAwIDEwMC0xLjI3MmgtMy42MzZ6TTguNDYyIDkuMjNhLjYzNy42MzcgMCAwMC0xLjEwNi42MzFsMS4yNzIgMi4yMjQtMS4yNjYgMi4xMzZhLjYzNi42MzYgMCAxMDEuMDk1LjY0OWwxLjQ1NC0yLjQ1NWEuNjM2LjYzNiAwIDAwLjAwNS0uNjRMOC40NjIgOS4yM3oiIGZpbGw9InVybCgjbG9iZS1pY29ucy1jb2RleC1fUl8wXykiPjwvcGF0aD48ZGVmcz48bGluZWFyR3JhZGllbnQgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGlkPSJsb2JlLWljb25zLWNvZGV4LV9SXzBfIiB4MT0iMTIiIHgyPSIxMiIgeTE9IjMiIHkyPSIyMSI+PHN0b3Agc3RvcC1jb2xvcj0iI0IxQTdGRiI+PC9zdG9wPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiM3QTlERkYiPjwvc3RvcD48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzOTQxRkYiPjwvc3RvcD48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48L3N2Zz4=","rows":[0],"reveals":[]},"claude-color":{"svg":"PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkNsYXVkZTwvdGl0bGU+PHBhdGggZD0iTTQuNzA5IDE1Ljk1NWw0LjcyLTIuNjQ3LjA4LS4yMy0uMDgtLjEyOEg5LjJsLS43OS0uMDQ4LTIuNjk4LS4wNzMtMi4zMzktLjA5Ny0yLjI2Ni0uMTIyLS41NzEtLjEyMUwwIDExLjc4NGwuMDU1LS4zNTIuNDgtLjMyMS42ODYuMDYgMS41Mi4xMDMgMi4yNzguMTU4IDEuNjUyLjA5NyAyLjQ0OS4yNTVoLjM4OWwuMDU1LS4xNTctLjEzNC0uMDk4LS4xMDMtLjA5Ny0yLjM1OC0xLjU5Ni0yLjU1Mi0xLjY4OC0xLjMzNi0uOTcyLS43MjQtLjQ5MS0uMzY0LS40NjItLjE1OC0xLjAwOC42NTYtLjcyMi44ODEuMDYuMjI1LjA2MS44OTMuNjg2IDEuOTA4IDEuNDc2IDIuNDkxIDEuODMzLjM2NS4zMDQuMTQ1LS4xMDMuMDE5LS4wNzMtLjE2NC0uMjc0LTEuMzU1LTIuNDQ2LTEuNDQ2LTIuNDktLjY0NC0xLjAzMi0uMTctLjYxOWEyLjk3IDIuOTcgMCAwMS0uMTA0LS43MjlMNi4yODMuMTM0IDYuNjk2IDBsLjk5Ni4xMzQuNDIuMzY0LjYyIDEuNDE0IDEuMDAyIDIuMjI5IDEuNTU1IDMuMDMuNDU2Ljg5OC4yNDMuODMyLjA5MS4yNTVoLjE1OFY5LjAxbC4xMjgtMS43MDYuMjM3LTIuMDk1LjIzLTIuNjk1LjA4LS43Ni4zNzYtLjkxLjc0Ny0uNDkyLjU4NC4yOC40OC42ODUtLjA2Ny40NDQtLjI4NiAxLjg1MS0uNTU5IDIuOTAzLS4zNjQgMS45NDJoLjIxMmwuMjQzLS4yNDIuOTg1LTEuMzA2IDEuNjUyLTIuMDY0LjczLS44Mi44NS0uOTA0LjU0Ny0uNDMxaDEuMDMzbC43NiAxLjEyOS0uMzQgMS4xNjYtMS4wNjQgMS4zNDctLjg4MSAxLjE0Mi0xLjI2NCAxLjctLjc5IDEuMzYuMDczLjExLjE4OC0uMDIgMi44NTYtLjYwNiAxLjU0My0uMjggMS44NDEtLjMxNS44MzMuMzg4LjA5MS4zOTUtLjMyOC44MDctMS45NjkuNDg2LTIuMzA5LjQ2Mi0zLjQzOS44MTMtLjA0Mi4wMy4wNDkuMDYxIDEuNTQ5LjE0Ni42NjIuMDM2aDEuNjIybDMuMDIuMjI1Ljc5LjUyMi40NzQuNjM4LS4wNzkuNDg1LTEuMjE1LjYyLTEuNjQtLjM4OS0zLjgyOS0uOTEtMS4zMTItLjMyOWgtLjE4MnYuMTFsMS4wOTMgMS4wNjggMi4wMDYgMS44MSAyLjUwOSAyLjMzLjEyNy41NzgtLjMyMi40NTUtLjM0LS4wNDktMi4yMDUtMS42NTctLjg1MS0uNzQ3LTEuOTI2LTEuNjJoLS4xMjh2LjE3bC40NDQuNjQ5IDIuMzQ1IDMuNTIxLjEyMiAxLjA4LS4xNy4zNTMtLjYwOC4yMTMtLjY2OC0uMTIyLTEuMzc0LTEuOTI1LTEuNDE1LTIuMTY3LTEuMTQzLTEuOTQzLS4xNC4wOC0uNjc0IDcuMjU0LS4zMTYuMzctLjcyOS4yOC0uNjA3LS40NjEtLjMyMi0uNzQ3LjMyMi0xLjQ3Ni4zODktMS45MjQuMzE1LTEuNTMuMjg2LTEuOS4xNy0uNjMyLS4wMTItLjA0Mi0uMTQuMDE4LTEuNDM0IDEuOTY3LTIuMTggMi45NDUtMS43MjYgMS44NDUtLjQxNC4xNjQtLjcxNy0uMzcuMDY3LS42NjIuNDAxLS41ODkgMi4zODgtMy4wMzYgMS40NC0xLjg4Mi45My0xLjA4Ni0uMDA2LS4xNThoLS4wNTVMNC4xMzIgMTguNTZsLTEuMTMuMTQ2LS40ODctLjQ1Ni4wNjEtLjc0Ni4yMzEtLjI0MyAxLjkwOC0xLjMxMi0uMDA2LjAwNnoiIGZpbGw9IiNEOTc3NTciIGZpbGwtcnVsZT0ibm9uemVybyI+PC9wYXRoPjwvc3ZnPg==","rows":[1],"reveals":[]},"pi":{"svg":"PHN2ZyBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgaGVpZ2h0PSIxZW0iIHN0eWxlPSJmbGV4Om5vbmU7bGluZS1oZWlnaHQ6MSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMWVtIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjx0aXRsZT5QaTwvdGl0bGU+PHBhdGggY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMSAxaDE2LjV2MTFIMTJ2NS41SDYuNVYyM0gxVjF6bTUuNSA1LjVWMTJIMTJWNi41SDYuNXoiPjwvcGF0aD48cGF0aCBkPSJNMTcuNSAxMkgyM3YxMWgtNS41VjEyeiI+PC9wYXRoPjwvc3ZnPg==","rows":[2],"reveals":[]},"opencode":{"svg":"PHN2ZyBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgaGVpZ2h0PSIxZW0iIHN0eWxlPSJmbGV4Om5vbmU7bGluZS1oZWlnaHQ6MSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMWVtIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjx0aXRsZT5vcGVuY29kZTwvdGl0bGU+PHBhdGggZD0iTTE2IDZIOHYxMmg4VjZ6bTQgMTZINFYyaDE2djIweiI+PC9wYXRoPjwvc3ZnPg==","rows":[3],"reveals":[]},"geminicli-color":{"svg":"PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkdlbWluaSBDTEk8L3RpdGxlPjxwYXRoIGQ9Ik0wIDQuMzkxQTQuMzkxIDQuMzkxIDAgMDE0LjM5MSAwaDE1LjIxN0E0LjM5MSA0LjM5MSAwIDAxMjQgNC4zOTF2MTUuMjE3QTQuMzkxIDQuMzkxIDAgMDExOS42MDggMjRINC4zOTFBNC4zOTEgNC4zOTEgMCAwMTAgMTkuNjA4VjQuMzkxeiIgZmlsbD0idXJsKCNsb2JlLWljb25zLWdlbWluaS1jbGktX1JfMF8pIj48L3BhdGg+PHBhdGggY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMTkuNzQgMS40NDRhMi44MTYgMi44MTYgMCAwMTIuODE2IDIuODE2djE1LjQ4YTIuODE2IDIuODE2IDAgMDEtMi44MTYgMi44MTZINC4yNmEyLjgxNiAyLjgxNiAwIDAxLTIuODE2LTIuODE2VjQuMjZBMi44MTYgMi44MTYgMCAwMTQuMjYgMS40NDRoMTUuNDh6TTcuMjM2IDguNTY0bDcuNzUyIDMuNzI4LTcuNzUyIDMuNzI3djIuODAybDkuNTU3LTQuNTk2di0zLjg2Nkw3LjIzNiA1Ljc2M3YyLjgwMXoiIGZpbGw9IiMxRTFFMkUiIGZpbGwtcnVsZT0iZXZlbm9kZCI+PC9wYXRoPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgaWQ9ImxvYmUtaWNvbnMtZ2VtaW5pLWNsaS1fUl8wXyIgeDE9IjI0IiB4Mj0iMCIgeTE9IjYuNTg3IiB5Mj0iMTYuNDk0Ij48c3RvcCBzdG9wLWNvbG9yPSIjRUU0RDVEIj48L3N0b3A+PHN0b3Agb2Zmc2V0PSIuMzI4IiBzdG9wLWNvbG9yPSIjQjM4MUREIj48L3N0b3A+PHN0b3Agb2Zmc2V0PSIuNDc2IiBzdG9wLWNvbG9yPSIjMjA3Q0ZFIj48L3N0b3A+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+","rows":[7],"reveals":[]},"devin":{"svg":"PHN2ZyB3aWR0aD0iNzEiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA3MSA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTMzLjExODkgMzIuNzUyN0MzMC41MzIxIDMxLjI2NzEgMjcuMzMyNCAzMS4yNjcxIDI0LjczNTMgMzIuNzUyN0wxOC4wNDUgMzYuNjA2OEMxNy44MjY4IDM2LjcyMTEgMTcuNTk4MyAzNi44MjUgMTcuMzU5NCAzNi44ODczQzE3LjMwNzQgMzYuOTA4MSAxNy4yNjU5IDM2LjkxODUgMTcuMjEzOSAzNi45MTg1QzE2Ljk4NTQgMzYuOTcwNCAxNi43NDY0IDM3LjAwMTYgMTYuNTE3OSAzNy4wMTJIMTYuNDg2N0MxNi40ODY3IDM3LjAxMiAxNi40MzQ4IDM3LjAxMiAxNi40MTQgMzcuMDAxNkMxNi4xOTU4IDM3LjAwMTYgMTUuOTg4MSAzNi45NzA0IDE1Ljc2OTkgMzYuOTE4NUMxNS43Mzg3IDM2LjkxODUgMTUuNjk3MiAzNi45MDgxIDE1LjY1NTYgMzYuODg3M0MxNS40MjcxIDM2LjgyNSAxNS4yMDg5IDM2LjczMTUgMTUuMDAxMSAzNi42MTcyQzE0Ljk4MDQgMzYuNjA2OCAxNC45NDkyIDM2LjU5NjQgMTQuOTM4OCAzNi41ODZMMS41NTgyOSAyOC44ODgxQzAuNjAyNTM5IDI4LjMzNzUgMC4wMTAzODg2IDI3LjMxOTQgMC4wMTAzODg2IDI2LjIxODJWMTAuODAxNUMwLjAxMDM4ODYgOS42ODk5NyAwLjYwMjUzOSA4LjY2MTQ5IDEuNTU4MjkgOC4xMjEyOUwxNC45Mzg4IDAuNDEyOTQ3QzE1Ljg5NDYgLTAuMTM3NjQ5IDE3LjA3ODkgLTAuMTM3NjQ5IDE4LjAzNDYgMC40MTI5NDdMMzEuNDE1MSA4LjEyMTI5QzMxLjQxNTEgOC4xMjEyOSAzMS40NDYzIDguMTUyNDUgMzEuNDY3MSA4LjE1MjQ1QzMxLjY3NDggOC4yNjY3MyAzMS44NzIyIDguNDIyNTYgMzIuMDM4NCA4LjU4ODc3QzMyLjA2OTYgOC42MTk5NCAzMi4wOTA0IDguNjQwNzIgMzIuMTExMiA4LjY3MTg4QzMyLjI1NjYgOC44Mjc3MSAzMi4zOTE3IDkuMDA0MzIgMzIuNTA1OSA5LjE5MTMxQzMyLjUyNjcgOS4yMjI0OCAzMi41MzcxIDkuMjQzMjYgMzIuNTU3OSA5LjI4NDgxQzMyLjY3MjEgOS40OTI1OCAzMi43NjU2IDkuNzAwMzUgMzIuODI4IDkuOTM5MjlDMzIuODQ4OCA5Ljk5MTIzIDMyLjg1OTEgMTAuMDMyOCAzMi44NTkxIDEwLjA4NDdDMzIuOTExMSAxMC4zMTMzIDMyLjk1MjYgMTAuNTYyNiAzMi45NTI2IDEwLjgxMTlWMTguNTIwM0MzMi45NTI2IDIxLjQ5MTQgMzQuNTUyNSAyNC4yNjUyIDM3LjEzOTIgMjUuNzUwN0MzOS43MjYgMjcuMjM2MyA0Mi45MjU3IDI3LjIzNjMgNDUuNTIyOCAyNS43NTA3TDUyLjIxMzEgMjEuODk2NkM1Mi40MzEzIDIxLjc4MjMgNTIuNjU5OCAyMS42Nzg0IDUyLjg5ODggMjEuNjE2MUM1Mi45NTA3IDIxLjU5NTMgNTIuOTkyMiAyMS41ODQ5IDUzLjA0NDIgMjEuNTg0OUM1My4yNzI3IDIxLjUzMyA1My41MTE3IDIxLjUwMTggNTMuNzQwMiAyMS40OTE0SDUzLjg0NDFDNTQuMDcyNyAyMS40OTE0IDU0LjI4MDQgMjEuNTIyNiA1NC40OTg2IDIxLjU3NDVDNTQuNTI5OCAyMS41NzQ1IDU0LjU3MTMgMjEuNTg0OSA1NC42MDI1IDIxLjU5NTNDNTQuODMxIDIxLjY1NzYgNTUuMDQ5MiAyMS43NTExIDU1LjI2NzQgMjEuODY1NEM1NS4yODgxIDIxLjg3NTggNTUuMzE5MyAyMS44ODYyIDU1LjMyOTcgMjEuODk2Nkw2OC43MTAyIDI5LjYwNDlDNjkuNjY2IDMwLjE1NTUgNzAuMjU4MSAzMS4xNzM2IDcwLjI1ODEgMzIuMjc0OFY0Ny42OTE1QzcwLjI1ODEgNDguNzkyNyA2OS42NzYzIDQ5LjgyMTEgNjguNzEwMiA1MC4zNjEzTDU1LjMyOTcgNTguMDY5N0M1NS4zMjk3IDU4LjA2OTcgNTUuMjc3NyA1OC4wOTA0IDU1LjI2NzQgNTguMTAwOEM1NS4wNDkyIDU4LjIxNTEgNTQuODQxNCA1OC4zMDg2IDU0LjYwMjUgNTguMzcwOUM1NC41NzEzIDU4LjM4MTMgNTQuNTI5OCA1OC4zOTE3IDU0LjQ4ODIgNTguNDAyMUM1NC4yNyA1OC40NTQxIDU0LjA2MjMgNTguNDc0OCA1My44NDQxIDU4LjQ4NTJDNTMuODEyOSA1OC40ODUyIDUzLjc5MjIgNTguNDk1NiA1My43NzE0IDU4LjQ5NTZINTMuNzQwMkM1My41MTE3IDU4LjQ5NTYgNTMuMjcyNyA1OC40NjQ0IDUzLjA0NDIgNTguNDAyMUM1Mi45OTIyIDU4LjM5MTcgNTIuOTUwNyA1OC4zNzA5IDUyLjg5ODggNTguMzcwOUM1Mi42NzAyIDU4LjMwODYgNTIuNDQxNyA1OC4yMTUxIDUyLjIxMzEgNTguMDkwNUw0NS41MjI4IDU0LjIzNjNDNDIuOTM2MSA1Mi43NTA3IDM5LjczNjQgNTIuNzUwNyAzNy4xNDk2IDU0LjIzNjNDMzQuNTczMyA1NS43MjE4IDMyLjk2MyA1OC40OTU2IDMyLjk2MyA2MS40NzcxVjY5LjE4NTVDMzIuOTYzIDY5LjQzNDggMzIuOTMxOSA2OS42NzM3IDMyLjg2OTUgNjkuOTEyN0MzMi44NTkxIDY5Ljk2NDYgMzIuODQ4OCA3MC4wMTY2IDMyLjgzODQgNzAuMDU4MUMzMi43NzYgNzAuMjg2NyAzMi42ODI1IDcwLjUwNDggMzIuNTY4MyA3MC43MTI2QzMyLjU0NzUgNzAuNzQzOCAzMi41MzcxIDcwLjc2NDUgMzIuNTA1OSA3MC44MDYxQzMyLjM5MTcgNzAuOTkzMSAzMi4yNjcgNzEuMTY5NyAzMi4xMDA4IDcxLjMyNTVDMzIuMDY5NiA3MS4zNTY3IDMyLjA0ODggNzEuMzc3NSAzMi4wMjgxIDcxLjQwODZDMzEuODYxOCA3MS41NzQ5IDMxLjY2NDUgNzEuNzIwMyAzMS40NTY3IDcxLjg0NUMzMS40MzU5IDcxLjg1NTMgMzEuNDI1NSA3MS44NzYxIDMxLjQwNDcgNzEuODc2MUwxOC4wMjQyIDc5LjU4NDVDMTcuNTQ2MyA3OS44NjUgMTcuMDA2MSA4MCAxNi40NzYzIDgwQzE1Ljk0NjUgODAgMTUuNDA2MyA3OS44NTQ2IDE0LjkyODQgNzkuNTg0NUwxLjU0NzkgNzEuODc2MUMwLjU5MjE1IDcxLjMyNTUgMCA3MC4zMDc0IDAgNjkuMjA2M1Y1My43ODk2QzAgNTIuNjg4NCAwLjU4MTc2MiA1MS42NTk5IDEuNTQ3OSA1MS4xMTk3TDE0LjkyODQgNDMuNDExNEMxNC45Mjg0IDQzLjQxMTQgMTQuOTgwNCA0My4zOTA2IDE0Ljk5MDggNDMuMzgwMkMxNS4yMDg5IDQzLjI2NTkgMTUuNDE2NyA0My4xNzI0IDE1LjY0NTIgNDMuMTEwMUMxNS42NzY0IDQzLjExMDEgMTUuNzA3NiA0My4xMTAxIDE1Ljc0OTEgNDMuMDg5M0MxNS45NjczIDQzLjAzNzQgMTYuMTg1NCA0My4wMDYyIDE2LjQwMzYgNDMuMDA2MkgxNi41MDc1QzE2LjczNiA0My4wMDYyIDE2Ljk3NSA0My4wMzc0IDE3LjIwMzUgNDMuMDk5N0MxNy4yNTU1IDQzLjExMDEgMTcuMjk3IDQzLjEzMDkgMTcuMzM4NiA0My4xMzA5QzE3LjU2NzEgNDMuMTkzMiAxNy43OTU3IDQzLjI4NjcgMTguMDI0MiA0My40MTE0TDI0LjcxNDUgNDcuMjY1NUMyNy4yOTA5IDQ4Ljc1MTEgMzAuNTAwOSA0OC43NTExIDMzLjA4NzcgNDcuMjY1NUMzNS42NjQxIDQ1Ljc4IDM3LjI3NDMgNDMuMDA2MiAzNy4yNzQzIDQwLjAyNDdDMzcuMjc0MyAzNy4wNDMxIDM1LjY3NDUgMzQuMjc5OCAzMy4wODc3IDMyLjc4MzhWMzIuNzUyN0gzMy4xMDg1SDMzLjExODlaIiBmaWxsPSIjMEQwRDA5Ii8+Cjwvc3ZnPgo=","rows":[14],"reveals":[]}};
       // A 960 × 840 artboard, shared by the player and exported cards.
 // The time argument makes the drawings deterministic at any point in a replay.
 const TAU = 2 * Math.PI,
@@ -2557,7 +2619,7 @@ function alarm(c, t, stamp, ring = 1) {
     },
   );
 }
-function laptop(c, t, override) {
+function laptop(c, t, override, revealMark, age) {
   const k =
     override ??
     1 - smooth(((t % 5.6) - 1.7) / 0.8) + smooth(((t % 5.6) - 3.5) / 0.66);
@@ -2597,22 +2659,51 @@ function laptop(c, t, override) {
         rect(c, -305, -454, 610, 464, 36, "#ff9577", 11);
         rect(c, -277, -422, 554, 394, 19, "#231938", 9);
         dot(c, 0, -438, 5, ink);
-        for (let x of [-97, 97]) {
-          local(c, x, -217, 0, 1, () => {
-            const openness =
-              1 - 0.96 * Math.pow(0.5 + 0.5 * Math.cos(t * 3 - 3.2), 14);
-            oval(c, 0, 0, 53, 82 * openness, ivory);
-            oval(
+        if (ToolMarks.has(revealMark)) {
+          // Keep the logo attached to the perspective and opening angle of the lid.
+          const k = pop(age / 0.48);
+          const glow = c.createRadialGradient(0, -207, 4, 0, -207, 243);
+          glow.addColorStop(0, "#8562ff93");
+          glow.addColorStop(1, "#8562ff00");
+          rect(c, -265, -410, 530, 364, 17, glow);
+          for (let i = 0; i < 8; i++) {
+            const dx = i % 2 === 0 ? 1 : -1;
+            const dy = Math.floor(i / 2);
+            sparkle(
               c,
-              -12 + Math.sin(t * 3) * 19,
-              4 * openness,
-              20,
-              41 * openness,
-              ink,
+              dx * (159 + 35 * noise(i + 2)),
+              -329 + 75 * dy + 7 * Math.sin(age * 4 + i),
+              k * (10 + 7 * Math.cos(age * 7 + i)),
+              i % 3 ? ivory : gold,
+              age * 0.7,
             );
-          });
+          }
+          ToolMarks.draw(
+            c,
+            revealMark,
+            0,
+            -206,
+            (0.75 + 0.25 * k) * 278 * (1 + 0.026 * Math.cos(age * 4 * Math.PI)),
+            (k - 1) * 0.46,
+          );
+        } else {
+          for (let x of [-97, 97]) {
+            local(c, x, -217, 0, 1, () => {
+              const openness =
+                1 - 0.96 * Math.pow(0.5 + 0.5 * Math.cos(t * 3 - 3.2), 14);
+              oval(c, 0, 0, 53, 82 * openness, ivory);
+              oval(
+                c,
+                -12 + Math.sin(t * 3) * 19,
+                4 * openness,
+                20,
+                41 * openness,
+                ink,
+              );
+            });
+          }
+          path(c, "M-25 -120 Q0 -98 25 -120", null, 9, ivory);
         }
-        path(c, "M-25 -120 Q0 -98 25 -120", null, 9, ivory);
         for (let i = 0; i < 3; i++)
           rect(
             c,
@@ -2776,11 +2867,88 @@ function illustrate(c, s, t, opts = {}) {
       "2000-01-01T" + (s.clockFace || "00:00:00");
     local(c, 0, 0, 0, opts.scale ?? 1, () => {
       if (s.art === "alarm") alarm(c, t, stamp, opts.ring);
-      else if (s.art === "laptop") laptop(c, t, opts.lid);
+      else if (s.art === "laptop")
+        laptop(c, t, opts.lid, opts.revealMark, opts.revealAge ?? 1);
       else (({ moon, cursor, bulb, hourglass, chat })[s.art] || moon)(c, t);
+      if (s.art !== "laptop" && ToolMarks.has(opts.revealMark)) {
+        const size = pop((opts.revealAge ?? 1) / 0.46);
+        ToolMarks.draw(c, opts.revealMark, 245, 158, 220 * size, 0.15 * size);
+      }
     });
   });
 }
+
+      // Static, local artwork only. Reuse one decoded image per app across aliases,
+// the animated race, cards and the movie. Unknown tools keep their names.
+const ToolMarks = (() => {
+  const marks = new Map();
+  const loading = Object.entries(logoFiles).map(
+    async ([id, { svg, rows, reveals }]) => {
+      const img = new Image();
+      img.alt = "";
+      img.dataset.logo = id;
+      img.src = "data:image/svg+xml;base64," + svg;
+      const mark = { id, img };
+      for (const idx of rows) marks.set(data.rows[idx][2], mark);
+      for (const index of reveals) marks.set(index, mark); // Numeric keys belong to editorial reveals.
+      await img.decode();
+    },
+  );
+  const ready = Promise.all(loading);
+  function draw(c, name, x, y, side, angle = 0) {
+    const mark = marks.get(name);
+    if (!mark?.img.naturalWidth || side < 1) return;
+    const { id, img } = mark;
+    // Consistent rounded tiles, with extra space for narrow and padded marks.
+    const fullBleed = id === "amp" || id === "insomnia";
+    const inset = fullBleed
+      ? 0
+      : id === "codex-color"
+        ? 0.88
+        : id === "t3"
+          ? 0.76
+          : 0.68;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    const w = inset ? inset * Math.min(ratio, 1) : 1;
+    const h = inset ? inset * Math.min(1 / ratio, 1) : 1;
+    local(c, x, y, angle, side, () => {
+      const tile = new Path2D();
+      tile.roundRect(-0.5, -0.5, 1, 1, 0.265);
+      c.fillStyle = "#fffdf7";
+      c.fill(tile);
+      c.shadowColor = "transparent";
+      c.strokeStyle = "#0a081c3d";
+      c.lineWidth = 0.025;
+      c.stroke(tile);
+      c.clip(tile);
+      c.drawImage(img, -w / 2, -h / 2, w, h);
+      if (fullBleed) {
+        c.strokeStyle = "#fffee680";
+        c.lineWidth = 0.055;
+        c.stroke(tile);
+      }
+    });
+  }
+  function attach(parent, name) {
+    const entry = marks.get(name);
+    if (!entry) return;
+    const img = entry.img.cloneNode();
+    img.className = "toolLogo";
+    parent.prepend(img);
+  }
+  function top(rank) {
+    const names = [],
+      seen = new Set();
+    for (const [app] of rank) {
+      const id = marks.get(app)?.id;
+      if (!id || seen.has(id)) continue;
+      names.push(app);
+      seen.add(id);
+    }
+    return names;
+  }
+  return { ready, draw, attach, top, has: (name) => marks.has(name) };
+})();
 
       // Derive every beat from the same evening-date rows used by Activity.
 const quantity = (v, s, p = s + "s") => n(v) + " " + (v === 1 ? s : p);
@@ -2899,12 +3067,13 @@ const stories = data.moments.map((m, i) => ({
     m.art ||
     ["moon", "alarm", "laptop", "cursor", "chat", "bulb", "hourglass"][i % 7],
   label:
-    time(m.trace[m.quote_index][0]) + "   ·   " + m.trace[m.quote_index][1],
+    m.trace[m.quote_index][1] + "   ·   " + time(m.trace[m.quote_index][0]),
   title: m.headline,
   body: m.caption,
   point: "“" + m.punchline + "”",
   trace: m.trace,
   quoteIndex: m.quote_index,
+  revealMark: ToolMarks.has(i) ? i : null,
 }));
 const award = data.moments[0]?.award;
 const finale = {
@@ -3166,7 +3335,20 @@ function standings(c, position, t = 4) {
       (moved && to > from ? 1 - smooth(Math.sin(f * Math.PI) / 0.79) : 1);
     lettering(c, pad(Math.round(i) + 1), 43, y, 32, color, 600, -0.02, "left");
     let name = app.length > 32 ? app.slice(0, 30) + "…" : app;
-    lettering(c, name, 120, y, 43, "#faf7ff", 600, -0.032, "left", 590);
+    const withMark = ToolMarks.has(app);
+    if (withMark) ToolMarks.draw(c, app, 148, y - 17, 67);
+    lettering(
+      c,
+      name,
+      withMark ? 204 : 120,
+      y,
+      43,
+      "#faf7ff",
+      600,
+      -0.032,
+      "left",
+      withMark ? 506 : 590,
+    );
     lettering(c, n(v), 915, y, 42, color, 600, -0.04, "right", 195);
     rect(c, 44, y + 25, 870, height, 9, "#ffffff19");
     rect(
@@ -3268,7 +3450,8 @@ const duration = () =>
 const raceLength = Math.max(2, raceEnd * 0.61);
 function renderArt(c, s, t, options = {}) {
   const stats = options.stats || full;
-  if (s.kind === "story") illustrate(c, s, t, options);
+  if (s.kind === "story")
+    illustrate(c, s, t, { ...options, revealMark: s.revealMark, revealAge: t });
   if (s.kind === "guess" || s.kind === "nights")
     dial(c, stats, t, s.kind === "guess", options.reveal ?? 1);
   if (s.kind === "hour")
@@ -3518,6 +3701,8 @@ function headline(kind, value) {
 }
 function storyCopy(s) {
   $("eyebrow").textContent = s.label;
+  if (s.kind === "story")
+    ToolMarks.attach($("eyebrow"), s.trace[s.quoteIndex][1]);
   headline(s.kind, s.title);
   $("caption").textContent = s.body;
   $("punch").textContent = s.point;
@@ -3977,6 +4162,10 @@ mobile.onchange = () => {
       providers();
       switchView("stories");
       draw(0);
+      ToolMarks.ready.then(() => {
+        const slide = slides[at];
+        if (slide.kind === "ranking" || slide.revealMark != null) render();
+      });
       // Public-sized PNGs are redrawn without the private timeline or filter values.
 function block(
   c,
@@ -4144,7 +4333,9 @@ function panel(
     if (isStory) {
       const [stamp, tool] = s.trace[s.quoteIndex];
       lettering(c, time(stamp), 68, 387, 79, accent, 700, -0.049, "left", 430);
-      block(c, tool, 72, 412, 399, 88, 40, ivory);
+      const logo = ToolMarks.has(tool);
+      if (logo) ToolMarks.draw(c, tool, 103, 441, 62);
+      block(c, tool, logo ? 152 : 72, 418, logo ? 320 : 399, 88, 40, ivory);
     } else block(c, s.label, 73, 350, 370, 142, 48, accent, 600);
     const bottom = block(
       c,
@@ -4282,6 +4473,7 @@ const Reel = (() => {
     format = "vertical",
     music = true,
     labels = true,
+    logosOnly = false,
   } = {}) {
     if (
       !Object.hasOwn(formats, format) ||
@@ -4291,6 +4483,8 @@ const Reel = (() => {
       picks.some((i) => !Number.isInteger(i) || !stories[i])
     )
       throw Error("Choose up to two different moments from this recap.");
+    labels = labels && !logosOnly;
+    const showLogos = picks.length > 0 && (labels || logosOnly);
     const selected = picks.map((i) => {
       const s = stories[i];
       return {
@@ -4299,6 +4493,8 @@ const Reel = (() => {
         setup: data.moments[i].video_setup || s.body,
         quote: s.point,
         label: labels ? s.label : "",
+        tool: showLogos ? s.trace[s.quoteIndex][1] : null,
+        revealMark: showLogos && ToolMarks.has(i) ? i : null,
         // The alarm can use the time on the quoted line. No dates or traces.
         clockFace: labels ? s.trace[s.quoteIndex][0].slice(11, 19) : null,
       };
@@ -4330,6 +4526,7 @@ const Reel = (() => {
       first,
       second,
       showRank,
+      topTools: showLogos ? ToolMarks.top(full.rank) : [],
       callback,
       chapters,
       coverArt: callback ? selected[picks.indexOf(0)] : { art: "moon" },
@@ -4539,46 +4736,61 @@ const Reel = (() => {
           );
       });
     }
+    function credit(s, x, y, size, color, anchor = align, max = tw) {
+      const icon = ToolMarks.has(s.tool);
+      if (!icon && !s.label) return;
+      const side = icon ? size * (s.label ? 1.58 : 1.86) : 0;
+      const gap = icon && s.label ? size * 0.4 : 0;
+      c.save();
+      c.font = "570 " + size + "px 'Helvetica Neue', Arial, sans-serif";
+      c.letterSpacing = -size * 0.016 + "px";
+      const width = Math.min(max - side - gap, c.measureText(s.label).width);
+      const left = anchor === "center" ? x - (width + gap + side) / 2 : x;
+      if (icon)
+        ToolMarks.draw(c, s.tool, left + side / 2, y - size * 0.36, side);
+      if (s.label)
+        text(
+          s.label,
+          left + side + gap,
+          y,
+          size,
+          color,
+          570,
+          "left",
+          width,
+          -0.016,
+        );
+      c.restore();
+    }
     function moment(s, t, closer) {
       const [accent] = theme(s),
         hit = closer ? 6 : 5.5;
       const ready = step(t, 1.03, 1.41),
         pre = closer ? step(t, 3.68, 4.08) : step(t, 4.94, 5.35);
-      const label = s.label;
       if (t < hit) {
         light(s, t);
         const endY = tall ? 484 : 343;
-        const y = wide ? artY : mix(artY, endY, ready);
+        const y = wide ? artY : mix(artY - 16, endY, ready);
         const size = wide
           ? 897
-          : mix(tall ? 950 : 766, tall ? 602 : 490, ready);
+          : mix(tall ? 878 : 714, tall ? 602 : 490, ready);
         sprinkle(t, artX, y, size * 0.86, [ivory, accent, gold]);
         const lid = closer ? 1 - step(t, 2.5, 4.04) : undefined;
-        art(
-          s,
-          artX,
-          y,
-          size * (1 + 0.2 * (1 - ease(t / 0.52)) + 0.016 * beat(t)),
-          t,
-          { angle: -0.29 * (1 - ease(t / 0.55)), lid },
-        );
+        // Start inside the available space. An oversized alarm foot can
+        // otherwise cover the app and time on the first frame of the post.
+        const zoom = wide
+          ? 1 + 0.2 * (1 - ease(t / 0.52))
+          : 0.91 + 0.09 * pop(t / 0.46);
+        art(s, artX, y, size * (zoom + 0.016 * beat(t)), t, {
+          angle: -0.29 * (1 - ease(t / 0.55)),
+          lid,
+        });
         mark(white, accent);
         const center = wide ? 548 : tall ? 1256 : 1015;
         fade(1 - step(t, 1.06, 1.28), () => {
-          if (label)
-            move(t, -0.08, () =>
-              text(
-                label,
-                tx,
-                center - (wide ? 206 : 184),
-                43,
-                accent,
-                550,
-                align,
-                tw,
-                -0.016,
-              ),
-            );
+          move(t, -0.24, () =>
+            credit(s, tx, center - (wide ? 206 : 184), 43, accent),
+          );
           paragraph(
             s.title,
             tx,
@@ -4587,7 +4799,7 @@ const Reel = (() => {
             wide ? 348 : 302,
             wide ? 151 : 148,
             white,
-            t + 0.09,
+            t + (closer ? 0.09 : 0.28),
             "bold",
             align,
             accent,
@@ -4597,18 +4809,7 @@ const Reel = (() => {
         if (t > 1.28) {
           const p = step(t, 1.28, 1.54);
           fade(p, () => {
-            if (label)
-              text(
-                label,
-                tx,
-                by - (wide ? 252 : tall ? 243 : 204),
-                41,
-                accent,
-                570,
-                align,
-                tw,
-                -0.018,
-              );
+            credit(s, tx, by - (wide ? 252 : tall ? 243 : 204), 41, accent);
             paragraph(
               s.setup,
               tx,
@@ -4652,6 +4853,8 @@ const Reel = (() => {
       art(s, artX, y, size * (0.72 + 0.28 * k + 0.025 * beat(t)), u + 1.58, {
         lid: ease(u / 0.27),
         bare: closer,
+        revealMark: s.revealMark,
+        revealAge: u,
         angle: -0.09 + 0.065 * Math.sin(5 * u),
       });
       const ty = wide ? 528 : tall ? 1192 : 940,
@@ -4683,20 +4886,17 @@ const Reel = (() => {
           );
         },
       );
-      if (label)
-        move(u, 0.09, () =>
-          text(
-            label,
-            boxX,
-            ty + hh / 2 + 74,
-            43,
-            closer ? ink : accent,
-            570,
-            "center",
-            bw,
-            -0.012,
-          ),
-        );
+      move(u, 0.09, () =>
+        credit(
+          s,
+          boxX,
+          ty + hh / 2 + 85,
+          43,
+          closer ? ink : accent,
+          "center",
+          bw,
+        ),
+      );
       mark(closer ? ink : white, closer ? ink : accent);
     }
     function intro(t) {
@@ -4773,11 +4973,38 @@ const Reel = (() => {
     function nights(t) {
       light(tally, t);
       mark(white, theme(tally)[0]);
-      const y = wide ? artY : tall ? 614 : 470;
-      chart(artX, y, wide ? 888 : tall ? 918 : 777, () =>
-        dial(c, full, t + 0.1, false, t / 1.25),
-      );
-      const cy = wide ? Y + 1 : tall ? 1256 : 1000,
+      const tools = movie.topTools;
+      const row = tools.length > 0;
+      const y = wide ? artY : tall ? (row ? 550 : 614) : row ? 397 : 470;
+      const diameter = wide ? 888 : tall ? (row ? 810 : 918) : row ? 625 : 777;
+      chart(artX, y, diameter, () => dial(c, full, t + 0.1, false, t / 1.25));
+      // The five most-used late tools step in on the half-beats.
+      const side = wide ? 134 : tall ? 144 : 117;
+      tools.forEach((tool, i) => {
+        const age = t - 0.28 - i * 0.125;
+        if (age < 0) return;
+        const center = i - (tools.length - 1) / 2;
+        const phase = pop(age / 0.55);
+        const x = (wide ? tx + tw / 2 : X) + center * side * 1.14;
+        const y =
+          (wide ? 256 : tall ? 1006 : 741) +
+          center * center * 4 +
+          side * 0.39 * (1 - phase);
+        c.save();
+        c.shadowColor = "#04041499";
+        c.shadowBlur = 13;
+        c.shadowOffsetY = 10;
+        ToolMarks.draw(
+          c,
+          tool,
+          x,
+          y,
+          side * phase * (1 + 0.035 * beat(age)),
+          center * 0.071 + (1 - phase) * 0.35 + 0.025 * Math.sin(age * 4),
+        );
+        c.restore();
+      });
+      const cy = wide ? Y + 1 : tall ? (row ? 1306 : 1256) : row ? 1018 : 1000,
         accent = theme(tally)[0];
       move(t, -0.07, () => text(n(full.night), tx, cy, 211, white, 750));
       move(t, 0.08, () =>
@@ -5239,6 +5466,7 @@ const MovieFile = (() => {
     "MP4 export needs a browser with H.264 encoding. Open this report in a current desktop Chrome or Edge.";
   async function encode(film, { signal, progress = () => {}, fps = 30 } = {}) {
     if (!window.VideoEncoder || !window.VideoFrame) throw Error(unsupported);
+    await ToolMarks.ready;
     const { width, height } = film;
     // Constrained baseline avoids B frames. Presentation and decode order
     // must coincide for the single fixed-rate timing table above.
@@ -5353,7 +5581,11 @@ const MovieFile = (() => {
     previous = defaults.slice(),
     format = saved.format || "vertical";
   music.checked = saved.music !== false;
-  labels.checked = saved.labels !== false;
+  labels.value = saved.logosOnly
+    ? "logos"
+    : saved.labels === false
+      ? "off"
+      : "full";
   let movie,
     elapsed = 0,
     raf = 0,
@@ -5481,7 +5713,8 @@ const MovieFile = (() => {
       format,
       picks,
       music: music.checked,
-      labels: labels.checked,
+      labels: labels.value === "full",
+      logosOnly: labels.value === "logos",
     });
     canvas.width = movie.width;
     canvas.height = movie.height;
@@ -5529,7 +5762,7 @@ const MovieFile = (() => {
     $("labelToggle").hidden = !picks.length;
     $("moviePrivacy").textContent = !picks.length
       ? "Only your numbers and charts. Your report stays on this device."
-      : (labels.checked
+      : (labels.value === "full"
           ? "Review your quotes and tool names."
           : "Your words may still include names and times.") +
         " Nothing posts automatically.";
@@ -5580,6 +5813,9 @@ const MovieFile = (() => {
     dialog.showModal();
     dialog.scrollTop = 0;
     refresh(0);
+    ToolMarks.ready.then(() => {
+      if (dialog.open && !raf && !controller) showFrame(elapsed);
+    });
   };
   close.onclick = () => dialog.close();
   dialog.addEventListener("close", () => {

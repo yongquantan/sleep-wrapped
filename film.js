@@ -18,6 +18,7 @@ const Reel = (() => {
     format = "vertical",
     music = true,
     labels = true,
+    logosOnly = false,
   } = {}) {
     if (
       !Object.hasOwn(formats, format) ||
@@ -27,6 +28,8 @@ const Reel = (() => {
       picks.some((i) => !Number.isInteger(i) || !stories[i])
     )
       throw Error("Choose up to two different moments from this recap.");
+    labels = labels && !logosOnly;
+    const showLogos = picks.length > 0 && (labels || logosOnly);
     const selected = picks.map((i) => {
       const s = stories[i];
       return {
@@ -35,6 +38,8 @@ const Reel = (() => {
         setup: data.moments[i].video_setup || s.body,
         quote: s.point,
         label: labels ? s.label : "",
+        tool: showLogos ? s.trace[s.quoteIndex][1] : null,
+        revealMark: showLogos && ToolMarks.has(i) ? i : null,
         // The alarm can use the time on the quoted line. No dates or traces.
         clockFace: labels ? s.trace[s.quoteIndex][0].slice(11, 19) : null,
       };
@@ -66,6 +71,7 @@ const Reel = (() => {
       first,
       second,
       showRank,
+      topTools: showLogos ? ToolMarks.top(full.rank) : [],
       callback,
       chapters,
       coverArt: callback ? selected[picks.indexOf(0)] : { art: "moon" },
@@ -275,46 +281,61 @@ const Reel = (() => {
           );
       });
     }
+    function credit(s, x, y, size, color, anchor = align, max = tw) {
+      const icon = ToolMarks.has(s.tool);
+      if (!icon && !s.label) return;
+      const side = icon ? size * (s.label ? 1.58 : 1.86) : 0;
+      const gap = icon && s.label ? size * 0.4 : 0;
+      c.save();
+      c.font = "570 " + size + "px 'Helvetica Neue', Arial, sans-serif";
+      c.letterSpacing = -size * 0.016 + "px";
+      const width = Math.min(max - side - gap, c.measureText(s.label).width);
+      const left = anchor === "center" ? x - (width + gap + side) / 2 : x;
+      if (icon)
+        ToolMarks.draw(c, s.tool, left + side / 2, y - size * 0.36, side);
+      if (s.label)
+        text(
+          s.label,
+          left + side + gap,
+          y,
+          size,
+          color,
+          570,
+          "left",
+          width,
+          -0.016,
+        );
+      c.restore();
+    }
     function moment(s, t, closer) {
       const [accent] = theme(s),
         hit = closer ? 6 : 5.5;
       const ready = step(t, 1.03, 1.41),
         pre = closer ? step(t, 3.68, 4.08) : step(t, 4.94, 5.35);
-      const label = s.label;
       if (t < hit) {
         light(s, t);
         const endY = tall ? 484 : 343;
-        const y = wide ? artY : mix(artY, endY, ready);
+        const y = wide ? artY : mix(artY - 16, endY, ready);
         const size = wide
           ? 897
-          : mix(tall ? 950 : 766, tall ? 602 : 490, ready);
+          : mix(tall ? 878 : 714, tall ? 602 : 490, ready);
         sprinkle(t, artX, y, size * 0.86, [ivory, accent, gold]);
         const lid = closer ? 1 - step(t, 2.5, 4.04) : undefined;
-        art(
-          s,
-          artX,
-          y,
-          size * (1 + 0.2 * (1 - ease(t / 0.52)) + 0.016 * beat(t)),
-          t,
-          { angle: -0.29 * (1 - ease(t / 0.55)), lid },
-        );
+        // Start inside the available space. An oversized alarm foot can
+        // otherwise cover the app and time on the first frame of the post.
+        const zoom = wide
+          ? 1 + 0.2 * (1 - ease(t / 0.52))
+          : 0.91 + 0.09 * pop(t / 0.46);
+        art(s, artX, y, size * (zoom + 0.016 * beat(t)), t, {
+          angle: -0.29 * (1 - ease(t / 0.55)),
+          lid,
+        });
         mark(white, accent);
         const center = wide ? 548 : tall ? 1256 : 1015;
         fade(1 - step(t, 1.06, 1.28), () => {
-          if (label)
-            move(t, -0.08, () =>
-              text(
-                label,
-                tx,
-                center - (wide ? 206 : 184),
-                43,
-                accent,
-                550,
-                align,
-                tw,
-                -0.016,
-              ),
-            );
+          move(t, -0.24, () =>
+            credit(s, tx, center - (wide ? 206 : 184), 43, accent),
+          );
           paragraph(
             s.title,
             tx,
@@ -323,7 +344,7 @@ const Reel = (() => {
             wide ? 348 : 302,
             wide ? 151 : 148,
             white,
-            t + 0.09,
+            t + (closer ? 0.09 : 0.28),
             "bold",
             align,
             accent,
@@ -333,18 +354,7 @@ const Reel = (() => {
         if (t > 1.28) {
           const p = step(t, 1.28, 1.54);
           fade(p, () => {
-            if (label)
-              text(
-                label,
-                tx,
-                by - (wide ? 252 : tall ? 243 : 204),
-                41,
-                accent,
-                570,
-                align,
-                tw,
-                -0.018,
-              );
+            credit(s, tx, by - (wide ? 252 : tall ? 243 : 204), 41, accent);
             paragraph(
               s.setup,
               tx,
@@ -388,6 +398,8 @@ const Reel = (() => {
       art(s, artX, y, size * (0.72 + 0.28 * k + 0.025 * beat(t)), u + 1.58, {
         lid: ease(u / 0.27),
         bare: closer,
+        revealMark: s.revealMark,
+        revealAge: u,
         angle: -0.09 + 0.065 * Math.sin(5 * u),
       });
       const ty = wide ? 528 : tall ? 1192 : 940,
@@ -419,20 +431,17 @@ const Reel = (() => {
           );
         },
       );
-      if (label)
-        move(u, 0.09, () =>
-          text(
-            label,
-            boxX,
-            ty + hh / 2 + 74,
-            43,
-            closer ? ink : accent,
-            570,
-            "center",
-            bw,
-            -0.012,
-          ),
-        );
+      move(u, 0.09, () =>
+        credit(
+          s,
+          boxX,
+          ty + hh / 2 + 85,
+          43,
+          closer ? ink : accent,
+          "center",
+          bw,
+        ),
+      );
       mark(closer ? ink : white, closer ? ink : accent);
     }
     function intro(t) {
@@ -509,11 +518,38 @@ const Reel = (() => {
     function nights(t) {
       light(tally, t);
       mark(white, theme(tally)[0]);
-      const y = wide ? artY : tall ? 614 : 470;
-      chart(artX, y, wide ? 888 : tall ? 918 : 777, () =>
-        dial(c, full, t + 0.1, false, t / 1.25),
-      );
-      const cy = wide ? Y + 1 : tall ? 1256 : 1000,
+      const tools = movie.topTools;
+      const row = tools.length > 0;
+      const y = wide ? artY : tall ? (row ? 550 : 614) : row ? 397 : 470;
+      const diameter = wide ? 888 : tall ? (row ? 810 : 918) : row ? 625 : 777;
+      chart(artX, y, diameter, () => dial(c, full, t + 0.1, false, t / 1.25));
+      // The five most-used late tools step in on the half-beats.
+      const side = wide ? 134 : tall ? 144 : 117;
+      tools.forEach((tool, i) => {
+        const age = t - 0.28 - i * 0.125;
+        if (age < 0) return;
+        const center = i - (tools.length - 1) / 2;
+        const phase = pop(age / 0.55);
+        const x = (wide ? tx + tw / 2 : X) + center * side * 1.14;
+        const y =
+          (wide ? 256 : tall ? 1006 : 741) +
+          center * center * 4 +
+          side * 0.39 * (1 - phase);
+        c.save();
+        c.shadowColor = "#04041499";
+        c.shadowBlur = 13;
+        c.shadowOffsetY = 10;
+        ToolMarks.draw(
+          c,
+          tool,
+          x,
+          y,
+          side * phase * (1 + 0.035 * beat(age)),
+          center * 0.071 + (1 - phase) * 0.35 + 0.025 * Math.sin(age * 4),
+        );
+        c.restore();
+      });
+      const cy = wide ? Y + 1 : tall ? (row ? 1306 : 1256) : row ? 1018 : 1000,
         accent = theme(tally)[0];
       move(t, -0.07, () => text(n(full.night), tx, cy, 211, white, 750));
       move(t, 0.08, () =>

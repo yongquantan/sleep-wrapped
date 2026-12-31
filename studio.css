@@ -601,3 +601,19 @@ body:has(#studio[open]) {
     gap: 8px;
   }
 }
+
+#filmLabels {
+  font: inherit;
+  font-size: 13px;
+  color: #f8f5ff;
+  padding: 5px 7px;
+  background: #292932;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+}
+@media (max-width: 390px) {
+  #filmLabels {
+    font-size: 12px;
+    padding: 5px 2px;
+  }
+}

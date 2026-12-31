@@ -294,6 +294,25 @@
         letter-spacing: 0.012em;
         font-variant-numeric: tabular-nums;
       }
+      .kicker:has(.toolLogo)::before {
+        display: none;
+      }
+      .kicker .toolLogo {
+        width: 1.65em;
+        height: 1.65em;
+        border-radius: 26%;
+        padding: 0.24em;
+        background: #fffdf7;
+        object-fit: contain;
+        flex: none;
+      }
+      .kicker .toolLogo[data-logo="codex-color"] {
+        padding: 0.08em;
+      }
+      .kicker .toolLogo[data-logo="amp"],
+      .kicker .toolLogo[data-logo="insomnia"] {
+        padding: 0;
+      }
       .kicker::before {
         content: "";
         width: 9px;
@@ -1528,9 +1547,13 @@
                 <input type="checkbox" role="switch" id="filmMusic" checked
               /></label>
               <label for="filmLabels" id="labelToggle"
-                >Tool &amp; time labels
-                <input type="checkbox" role="switch" id="filmLabels" checked
-              /></label>
+                >Tools
+                <select id="filmLabels">
+                  <option value="full">Logos + labels</option>
+                  <option value="logos">Logos only</option>
+                  <option value="off">Hidden</option>
+                </select>
+              </label>
             </div>
           </fieldset>
           <div class="studioFoot">
@@ -1639,7 +1662,10 @@
       const full = count(data.rows, 24),
         tools = [...new Set(data.rows.map((r) => r[2]))].sort(),
         reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      /* __ICON_NOTICES__ */
+      const logoFiles = __LOGOS__;
       /* illustrations.js */
+      /* logos.js */
       /* stories.js */
       function providers() {
         let items = data.rows.filter(
@@ -1776,6 +1802,10 @@
       providers();
       switchView("stories");
       draw(0);
+      ToolMarks.ready.then(() => {
+        const slide = slides[at];
+        if (slide.kind === "ranking" || slide.revealMark != null) render();
+      });
       /* posters.js */
       $("headSave").onclick = () => {
         stop();

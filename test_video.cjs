@@ -1,9 +1,70 @@
 // Optional end-to-end test of the checked-in fictional demo. No files are shared.
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs/promises");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
+
+async function testArtwork(browser) {
+  // A second fictional report exercises all bundled SVGs. The product in
+  // this punchline must never enter the list of tools that received prompts.
+  const fixture = `
+from datetime import datetime, timezone
+from logos import APPS
+from moments import record, verify
+from wrapped import build_html
+
+rows = [["2026-01-01", 1, labels[0], "Unknown", 1]
+        for stem, labels in APPS.items() if stem != "opencode"]
+event = record(datetime(2026, 1, 2, 1, tzinfo=timezone.utc), "Pi", "Ask OpenCode to ask me.", "a")
+picks = [{"events": [event["id"]], "title": "One question.", "setup": "I asked Pi.",
+          "quote": event["text"], "art": "laptop", "reveal_logo": "OpenCode"}]
+print(build_html({"mode": "Demo", "year": 2026, "zone": "UTC",
+                  "rows": rows, "moments": verify([event], picks)}))
+`;
+  const html = execFileSync("python3", ["-c", fixture], {
+    cwd: __dirname,
+    encoding: "utf8",
+    maxBuffer: 4 * 1024 * 1024,
+  });
+  const p = await browser.newPage({ offline: true, reducedMotion: "reduce" });
+  const errors = [];
+  p.on("pageerror", (error) => errors.push(error.message));
+  p.on("request", (r) => {
+    if (/^https?:/.test(r.url())) errors.push(r.url());
+  });
+  await p.setContent(html);
+  const result = await p.evaluate(async () => {
+    await ToolMarks.ready;
+    const c = document.createElement("canvas").getContext("2d");
+    const shown = new Set();
+    c.drawImage = (img) => shown.add(img.dataset.logo);
+    function painted(options, time) {
+      shown.clear();
+      Reel.plan(options).paint(c, time);
+      return [...shown].sort();
+    }
+    return {
+      complete: data.rows.every((row) => ToolMarks.has(row[2])),
+      counted: full.tools.has("OpenCode"),
+      before: painted({}, 18.2),
+      after: painted({}, 20.8),
+      hidden: painted({ labels: false }, 20.8),
+      removed: painted({ picks: [] }, 20.8),
+    };
+  });
+  assert.deepEqual(result, {
+    complete: true,
+    counted: false,
+    before: ["pi"],
+    after: ["opencode", "pi"],
+    hidden: [],
+    removed: [],
+  });
+  assert.deepEqual(errors, []);
+  await p.close();
+}
 
 async function test(browser) {
   const p = await browser.newPage({
@@ -29,6 +90,51 @@ async function test(browser) {
   });
   await p.goto(pathToFileURL(path.join(__dirname, "demo.html")).href);
   assert.equal(await p.evaluate(() => data.mode), "Demo");
+  await p.evaluate(() => ToolMarks.ready);
+  assert.equal(
+    await p.getAttribute("#eyebrow img", "data-logo"),
+    "claude-color",
+  );
+  const marks = await p.evaluate(() => {
+    const c = document.createElement("canvas").getContext("2d"),
+      images = [];
+    c.drawImage = (img) => {
+      if (img.dataset?.logo) images.push(img.dataset.logo);
+    };
+    function at(options, times) {
+      const m = Reel.plan(options);
+      c.canvas.width = m.width;
+      c.canvas.height = m.height;
+      images.length = 0;
+      for (const t of times) m.paint(c, t);
+      return images.slice();
+    }
+    const sample = [0.8, 3.5, 6.2, 10.25, 13.8, 17, 21.1, 25.5];
+    return {
+      first: at({}, [0.82]),
+      row: at({}, [10.25]),
+      last: at({}, [20.8]),
+      race: at({}, [13.8]),
+      hidden: at({ labels: false }, sample),
+      stats: at({ picks: [] }, sample),
+      icons: at({ logosOnly: true }, [10.25]),
+      removed: at({ picks: [1] }, [20.8]),
+    };
+  });
+  assert.deepEqual(marks.first, ["claude-color"]);
+  assert.deepEqual(marks.last, ["pi"]);
+  assert.deepEqual(marks.row, [
+    "pi",
+    "claude-color",
+    "devin",
+    "opencode",
+    "codex-color",
+  ]);
+  assert.deepEqual(marks.icons, marks.row);
+  assert.deepEqual(marks.race.sort(), marks.row.slice().sort());
+  assert.deepEqual(marks.hidden, []);
+  assert.deepEqual(marks.stats, []);
+  assert.deepEqual(marks.removed, ["pi"]);
   await p.click("#makeVideo");
   assert(await p.isVisible("#studio"));
   for (const [width, height] of [
@@ -90,7 +196,9 @@ async function test(browser) {
   assert(await p.isHidden("#labelToggle"));
   await p.click("#numbersOnly");
   assert.deepEqual(await selection(), ["+", "+", "1"]);
-  await p.click("#filmLabels");
+  await p.selectOption("#filmLabels", "logos");
+  assert.equal(await p.inputValue("#filmLabels"), "logos");
+  await p.selectOption("#filmLabels", "off");
   assert.match(await p.innerText("#moviePrivacy"), /still include/);
 
   const draws = await p.evaluate(() => {
@@ -217,6 +325,7 @@ async function test(browser) {
 (async () => {
   const browser = await chromium.launch();
   try {
+    await testArtwork(browser);
     await test(browser);
     console.log("Offline video editor and both MP4 exports passed.");
   } finally {

@@ -98,6 +98,12 @@ class Video(unittest.TestCase):
             },
         )
         self.assertEqual(self.options("--stats-only")["picks"], [])
+        icons = self.options("--logos-only")
+        self.assertTrue(icons["logosOnly"])
+        self.assertFalse(icons["labels"])
+        self.data["video"] = icons
+        self.assertNotIn("logosOnly", self.options("--hide-labels"))
+        del self.data["video"]
         for invalid in ["", "1,2,3", "1,1", "0", "-1", "1,4", "1,", "a"]:
             with self.subTest(value=invalid), self.assertRaises(ValueError):
                 self.options("--video-moments", invalid)

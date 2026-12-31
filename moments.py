@@ -6,6 +6,8 @@ import os
 import re
 from datetime import datetime
 
+from logos import reveal_id
+
 # Minimize incidental sensitive data before showing excerpts to an agent.
 # Never rely on this as a guarantee that arbitrary user text is safe.
 PRIVATE = re.compile(
@@ -121,6 +123,12 @@ def verify(events, picks):
                 if any(c in short for c in '“”"'):
                     raise ValueError("Use the quote field for direct quotations")
                 card["video_setup"] = short
+            if "reveal_logo" in pick:
+                card["reveal_logo"] = safe(pick["reveal_logo"], 48)
+                if not reveal_id(card):
+                    raise ValueError(
+                        "Choose a supported product explicitly named in the quote, or omit reveal_logo"
+                    )
             if "award" in pick:
                 award = safe(pick["award"], 56)
                 if i != 1 or any(c in award for c in '“”"'):

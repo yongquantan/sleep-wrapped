@@ -28,10 +28,16 @@ def add_options(parser):
         action="store_true",
         help="cut all stories, tool labels and the story award from the movie",
     )
-    video.add_argument(
+    visibility = video.add_mutually_exclusive_group()
+    visibility.add_argument(
+        "--logos-only",
+        action="store_true",
+        help="show app icons without tool labels, timestamps or the named ranking",
+    )
+    visibility.add_argument(
         "--hide-labels",
         action="store_true",
-        help="hide tool ranking and timestamp labels. Story text stays visible",
+        help="hide logos, tool ranking and timestamp labels. Story text stays visible",
     )
     video.add_argument("--silent", action="store_true", help="omit the music track")
     video.add_argument(
@@ -49,6 +55,7 @@ def has_options(args):
             args.video_moments is not None,
             args.stats_only,
             args.hide_labels,
+            args.logos_only,
             args.silent,
             args.fps,
             args.browser,
@@ -80,11 +87,17 @@ def settings(args, data):
     fps = args.fps or saved.get("fps", 30)
     if shape not in ("vertical", "feed", "wide") or fps not in (30, 60):
         raise ValueError("Unsupported video format or frame rate")
+    icons_only = not args.hide_labels and (
+        args.logos_only or saved.get("logosOnly") is True
+    )
     return {
         "format": shape,
         "picks": picks,
         "music": not args.silent and saved.get("music", True) is True,
-        "labels": not args.hide_labels and saved.get("labels", True) is True,
+        "labels": not args.hide_labels
+        and not icons_only
+        and saved.get("labels", True) is True,
+        **({"logosOnly": True} if icons_only else {}),
         "fps": fps,
     }
 

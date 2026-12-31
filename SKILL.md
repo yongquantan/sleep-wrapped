@@ -51,8 +51,9 @@ If a user gives you [the repository](https://github.com/yongquantan/sleep-wrappe
 Use the first two picks unless another order works better. Open with a story that makes sense in one glance. Save the best reversal for the second reveal, timed to the music at 20 seconds. One story gets that reveal on its own. Zero stories makes a film entirely from the user’s real numbers. Never fill a gap with a demo line or a made-up moment.
 
 - For each story, write an optional `video_setup` in the same voice. Allow about four seconds to read it. Aim for 8–15 words, at most 96 characters. Preserve the meaning of the original setup, check it against the evidence and leave the reveal to the verified `quote`. Omit the field if the setup already fits.
+- The app that received the quote gets its logo automatically. If the punchline itself names another product and its logo would help the joke land, you can also set `"reveal_logo": "OpenCode"` using the actual product name from the quote. Check the context and [available artwork](vendor/logos/). Skip ambiguous names and ordinary words. On the laptop the logo appears on the screen as the lid opens. It never changes who gets credit for the prompt.
 - Keep the strongest lines short enough to read on a phone. Use an exact shorter excerpt only when it preserves the joke and context. No invented quotes, spliced lines or changes to the user's spelling. Consider the title, both setups, quote, award and any tool names together before including them. Leave sensitive material out.
-- Respect the user's choice of format, sound, story order and privacy. If a tool label exposes anything private, use `--hide-labels` and recheck the story text. The export does not post or upload the file.
+- Respect the user's choice of format, sound, story order and privacy. Use `--logos-only` for icons without names, message times or the ranking. If app identity is private, use `--hide-labels` to hide the icons too and recheck the story text. The export does not post or upload the file.
 
 ## Render and check
 

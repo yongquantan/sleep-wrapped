@@ -157,6 +157,7 @@ const MovieFile = (() => {
     "MP4 export needs a browser with H.264 encoding. Open this report in a current desktop Chrome or Edge.";
   async function encode(film, { signal, progress = () => {}, fps = 30 } = {}) {
     if (!window.VideoEncoder || !window.VideoFrame) throw Error(unsupported);
+    await ToolMarks.ready;
     const { width, height } = film;
     // Constrained baseline avoids B frames. Presentation and decode order
     // must coincide for the single fixed-rate timing table above.

@@ -18,7 +18,11 @@
     previous = defaults.slice(),
     format = saved.format || "vertical";
   music.checked = saved.music !== false;
-  labels.checked = saved.labels !== false;
+  labels.value = saved.logosOnly
+    ? "logos"
+    : saved.labels === false
+      ? "off"
+      : "full";
   let movie,
     elapsed = 0,
     raf = 0,
@@ -146,7 +150,8 @@
       format,
       picks,
       music: music.checked,
-      labels: labels.checked,
+      labels: labels.value === "full",
+      logosOnly: labels.value === "logos",
     });
     canvas.width = movie.width;
     canvas.height = movie.height;
@@ -194,7 +199,7 @@
     $("labelToggle").hidden = !picks.length;
     $("moviePrivacy").textContent = !picks.length
       ? "Only your numbers and charts. Your report stays on this device."
-      : (labels.checked
+      : (labels.value === "full"
           ? "Review your quotes and tool names."
           : "Your words may still include names and times.") +
         " Nothing posts automatically.";
@@ -245,6 +250,9 @@
     dialog.showModal();
     dialog.scrollTop = 0;
     refresh(0);
+    ToolMarks.ready.then(() => {
+      if (dialog.open && !raf && !controller) showFrame(elapsed);
+    });
   };
   close.onclick = () => dialog.close();
   dialog.addEventListener("close", () => {

@@ -16,6 +16,7 @@ from itertools import chain
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import logos
 import video
 from adapters import additional
 from imports import imported, label
@@ -293,6 +294,7 @@ def build_html(data):
     for asset in (
         "studio.css",
         "illustrations.js",
+        "logos.js",
         "stories.js",
         "posters.js",
         "film.js",
@@ -304,6 +306,19 @@ def build_html(data):
         )
     score = base64.b64encode((HERE / "soundtrack.m4a").read_bytes()).decode("ascii")
     page = page.replace("__SCORE__", score)
+    assets = logos.bundle(data)
+    page = page.replace("__LOGOS__", json.dumps(assets, separators=(",", ":")))
+    licenses = []
+    if assets.keys() - {"amp", "devin", "t3", "insomnia"}:
+        licenses.append("LICENSE-LobeHub")
+    if "t3" in assets:
+        licenses.append("LICENSE-T3")
+    if "insomnia" in assets:
+        licenses.append("LICENSE-Insomnia")
+    notices = "\n".join(
+        (logos.DIRECTORY / name).read_text(encoding="utf-8") for name in licenses
+    )
+    page = page.replace("__ICON_NOTICES__", notices)
     return page.replace(
         "__DATA__", json.dumps(data, allow_nan=False).replace("<", r"\u003c")
     )

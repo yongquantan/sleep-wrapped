@@ -165,7 +165,9 @@ function panel(
     if (isStory) {
       const [stamp, tool] = s.trace[s.quoteIndex];
       lettering(c, time(stamp), 68, 387, 79, accent, 700, -0.049, "left", 430);
-      block(c, tool, 72, 412, 399, 88, 40, ivory);
+      const logo = ToolMarks.has(tool);
+      if (logo) ToolMarks.draw(c, tool, 103, 441, 62);
+      block(c, tool, logo ? 152 : 72, 418, logo ? 320 : 399, 88, 40, ivory);
     } else block(c, s.label, 73, 350, 370, 142, 48, accent, 600);
     const bottom = block(
       c,

@@ -115,12 +115,13 @@ const stories = data.moments.map((m, i) => ({
     m.art ||
     ["moon", "alarm", "laptop", "cursor", "chat", "bulb", "hourglass"][i % 7],
   label:
-    time(m.trace[m.quote_index][0]) + "   ·   " + m.trace[m.quote_index][1],
+    m.trace[m.quote_index][1] + "   ·   " + time(m.trace[m.quote_index][0]),
   title: m.headline,
   body: m.caption,
   point: "“" + m.punchline + "”",
   trace: m.trace,
   quoteIndex: m.quote_index,
+  revealMark: ToolMarks.has(i) ? i : null,
 }));
 const award = data.moments[0]?.award;
 const finale = {
@@ -382,7 +383,20 @@ function standings(c, position, t = 4) {
       (moved && to > from ? 1 - smooth(Math.sin(f * Math.PI) / 0.79) : 1);
     lettering(c, pad(Math.round(i) + 1), 43, y, 32, color, 600, -0.02, "left");
     let name = app.length > 32 ? app.slice(0, 30) + "…" : app;
-    lettering(c, name, 120, y, 43, "#faf7ff", 600, -0.032, "left", 590);
+    const withMark = ToolMarks.has(app);
+    if (withMark) ToolMarks.draw(c, app, 148, y - 17, 67);
+    lettering(
+      c,
+      name,
+      withMark ? 204 : 120,
+      y,
+      43,
+      "#faf7ff",
+      600,
+      -0.032,
+      "left",
+      withMark ? 506 : 590,
+    );
     lettering(c, n(v), 915, y, 42, color, 600, -0.04, "right", 195);
     rect(c, 44, y + 25, 870, height, 9, "#ffffff19");
     rect(
@@ -484,7 +498,8 @@ const duration = () =>
 const raceLength = Math.max(2, raceEnd * 0.61);
 function renderArt(c, s, t, options = {}) {
   const stats = options.stats || full;
-  if (s.kind === "story") illustrate(c, s, t, options);
+  if (s.kind === "story")
+    illustrate(c, s, t, { ...options, revealMark: s.revealMark, revealAge: t });
   if (s.kind === "guess" || s.kind === "nights")
     dial(c, stats, t, s.kind === "guess", options.reveal ?? 1);
   if (s.kind === "hour")
@@ -734,6 +749,8 @@ function headline(kind, value) {
 }
 function storyCopy(s) {
   $("eyebrow").textContent = s.label;
+  if (s.kind === "story")
+    ToolMarks.attach($("eyebrow"), s.trace[s.quoteIndex][1]);
   headline(s.kind, s.title);
   $("caption").textContent = s.body;
   $("punch").textContent = s.point;

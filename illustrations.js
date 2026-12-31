@@ -313,7 +313,7 @@ function alarm(c, t, stamp, ring = 1) {
     },
   );
 }
-function laptop(c, t, override) {
+function laptop(c, t, override, revealMark, age) {
   const k =
     override ??
     1 - smooth(((t % 5.6) - 1.7) / 0.8) + smooth(((t % 5.6) - 3.5) / 0.66);
@@ -353,22 +353,51 @@ function laptop(c, t, override) {
         rect(c, -305, -454, 610, 464, 36, "#ff9577", 11);
         rect(c, -277, -422, 554, 394, 19, "#231938", 9);
         dot(c, 0, -438, 5, ink);
-        for (let x of [-97, 97]) {
-          local(c, x, -217, 0, 1, () => {
-            const openness =
-              1 - 0.96 * Math.pow(0.5 + 0.5 * Math.cos(t * 3 - 3.2), 14);
-            oval(c, 0, 0, 53, 82 * openness, ivory);
-            oval(
+        if (ToolMarks.has(revealMark)) {
+          // Keep the logo attached to the perspective and opening angle of the lid.
+          const k = pop(age / 0.48);
+          const glow = c.createRadialGradient(0, -207, 4, 0, -207, 243);
+          glow.addColorStop(0, "#8562ff93");
+          glow.addColorStop(1, "#8562ff00");
+          rect(c, -265, -410, 530, 364, 17, glow);
+          for (let i = 0; i < 8; i++) {
+            const dx = i % 2 === 0 ? 1 : -1;
+            const dy = Math.floor(i / 2);
+            sparkle(
               c,
-              -12 + Math.sin(t * 3) * 19,
-              4 * openness,
-              20,
-              41 * openness,
-              ink,
+              dx * (159 + 35 * noise(i + 2)),
+              -329 + 75 * dy + 7 * Math.sin(age * 4 + i),
+              k * (10 + 7 * Math.cos(age * 7 + i)),
+              i % 3 ? ivory : gold,
+              age * 0.7,
             );
-          });
+          }
+          ToolMarks.draw(
+            c,
+            revealMark,
+            0,
+            -206,
+            (0.75 + 0.25 * k) * 278 * (1 + 0.026 * Math.cos(age * 4 * Math.PI)),
+            (k - 1) * 0.46,
+          );
+        } else {
+          for (let x of [-97, 97]) {
+            local(c, x, -217, 0, 1, () => {
+              const openness =
+                1 - 0.96 * Math.pow(0.5 + 0.5 * Math.cos(t * 3 - 3.2), 14);
+              oval(c, 0, 0, 53, 82 * openness, ivory);
+              oval(
+                c,
+                -12 + Math.sin(t * 3) * 19,
+                4 * openness,
+                20,
+                41 * openness,
+                ink,
+              );
+            });
+          }
+          path(c, "M-25 -120 Q0 -98 25 -120", null, 9, ivory);
         }
-        path(c, "M-25 -120 Q0 -98 25 -120", null, 9, ivory);
         for (let i = 0; i < 3; i++)
           rect(
             c,
@@ -532,8 +561,13 @@ function illustrate(c, s, t, opts = {}) {
       "2000-01-01T" + (s.clockFace || "00:00:00");
     local(c, 0, 0, 0, opts.scale ?? 1, () => {
       if (s.art === "alarm") alarm(c, t, stamp, opts.ring);
-      else if (s.art === "laptop") laptop(c, t, opts.lid);
+      else if (s.art === "laptop")
+        laptop(c, t, opts.lid, opts.revealMark, opts.revealAge ?? 1);
       else (({ moon, cursor, bulb, hourglass, chat })[s.art] || moon)(c, t);
+      if (s.art !== "laptop" && ToolMarks.has(opts.revealMark)) {
+        const size = pop((opts.revealAge ?? 1) / 0.46);
+        ToolMarks.draw(c, opts.revealMark, 245, 158, 220 * size, 0.15 * size);
+      }
     });
   });
 }

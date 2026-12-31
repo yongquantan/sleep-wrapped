@@ -25,7 +25,7 @@ Unzip and open `demo.html` in desktop Chrome or Edge. Choose **Make video** to t
 
 ## What's inside
 
-- **Make video** turns your numbers and up to two of your moments into a movie. Pick the order, watch the preview and save an MP4 with or without the original score.
+- **Make video** turns your numbers and up to two of your moments into a movie. Your most-used apps pop in on the beat. Pick the order, watch the preview and save an MP4 with or without the original score.
 - **Stories** pair your words with a little animation. Guess how many nights you prompted after midnight, explore your busiest hour and watch your top five tools change places month by month. Drag the time slider to settle a debate.
 - **The last card** brings the strongest joke back as a personal award when your agent finds a good one. Preview any story and download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
@@ -49,8 +49,9 @@ Open **Make video** in the Stories tab. The first two moments are selected by de
 
 Expand the preview to jump to the opening, numbers, reveal or final card. Then choose **Create MP4** and **Download MP4**. Supported devices also offer a share sheet. You can do this offline without asking the agent to read your history again.
 
-- **Stats only** removes stories, awards, tool names and individual message times from the video. The private HTML still contains its original stories.
-- Turning off **Tool & time labels** also removes the tool race. Names or times written into a setup, quote or award remain. Review the actual movie before sharing.
+- **Logos + labels** shows app icons, names, message times and the ranking when you have multiple late-night tools.
+- **Logos only** keeps the icons and skips the labels, message times and ranking. **Hidden** removes the icons too. Names and times in the actual words of a story or award remain in either mode.
+- **Stats only** removes stories, awards, app icons, names and individual message times from the video. The private HTML still contains its original stories.
 - The editor exports the full-year story counts. Activity filters and the adjustable cutoff only affect the Activity tab.
 - Choose vertical 9:16 (1080 × 1920), feed 4:5 (1080 × 1350) or wide 16:9 (1920 × 1080). All three recompose the art and type for the frame.
 
@@ -60,7 +61,8 @@ Already have a report? Render a new video directly from its saved data. These co
 
 ```sh
 python3 video.py demo.html --out ../first.mp4
-python3 video.py demo.html --out ../remix.mp4 --format feed --video-moments 3,1 --hide-labels
+python3 video.py demo.html --out ../remix.mp4 --format feed --video-moments 3,1 --logos-only
+python3 video.py demo.html --out ../no-apps.mp4 --hide-labels
 python3 video.py demo.html --out ../numbers.mp4 --stats-only --silent --format wide
 ```
 
@@ -75,6 +77,8 @@ A harness is the app you use to talk to an AI. A provider runs the model. The ag
 - **Local histories** include Claude Code, Codex, Devin, T3 Code, Amp, Cursor, Pi, Gemini CLI, GitHub Copilot CLI and OpenCode.
 - **Cloud history** can come from an extracted ChatGPT or Claude conversation export. The generator does not sign into cloud accounts.
 - **Any other tool or provider** can supply timestamped human inputs. See [importing another tool](#bring-any-other-tool-or-provider) for CSV, JSON, JSONL and custom field names.
+
+The [37-logo library](vendor/logos/) covers all built-in sources and many other apps. A logo identifies the app that recorded the prompt. Unknown tools keep their names. Everything is embedded locally, so viewing a recap makes no requests to an icon service. A logo in the library doesn't add a history reader for that app.
 
 ## Run it yourself
 
@@ -170,7 +174,7 @@ In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harnes
 The Python generator and the HTML run offline. The agent running the skill has its own data policy. With a hosted agent, excerpts it reads can leave your machine. For a fully local review use a local agent, or run the numbers-only command yourself.
 
 - Keep reports, exports and intermediate files out of shared folders. The temporary review contains **real conversation excerpts**, timestamps and opaque identifiers. It masks some common sensitive strings, but can miss private information. Delete the temporary review and picks after checking your report.
-- The HTML contains counts by evening date, hour, tool and provider. Stories add the selected title, setup, optional shorter video setup, quote, illustration choice, optional award and timeline times and tool names. The HTML does not include the review file or original thread IDs.
+- The HTML contains counts by evening date, hour, tool and provider. Stories add the selected title, setup, optional shorter video setup, quote, illustration choice, optional award, chosen logos and timeline times and tool names. The HTML does not include the review file or original thread IDs.
 - **Keep the HTML private.** Share only a reviewed MP4 or PNG. The MP4 contains rendered pixels and the optional bundled soundtrack. It can show your chosen jokes, award, timestamps, tool ranking and activity patterns. It does not attach the report, source files or private event timeline.
 - The image preview shows what you would share. Story images can include quotes, names of tools and clock times. Rankings show tool labels. The final card can include the editorial award. Activity summaries omit quotes, tool names and individual timestamps. No PNG includes the private timeline. Nothing is posted automatically.
 
@@ -178,4 +182,4 @@ The Python generator and the HTML run offline. The agent running the skill has i
 
 Use synthetic fixtures only. Run `python3 -m unittest` to check imports and story validation. If you change the story player, rebuild `demo.html` in a fresh path with `--demo --year 2026 --tz UTC` and replace the checked-in demo. Refresh the download with `python3 -m zipfile -c demo.zip demo.html`. Run `node test_player.cjs` and `node test_video.cjs` with Playwright and H.264-capable Chromium. Both tests run offline against the fictional demo. The second checks actual downloads, canceled exports, discarded quotes, music and sharing with a simulated share sheet. No JavaScript packages are needed to generate or view a recap.
 
-MIT license.
+The code is [MIT licensed](LICENSE). See [logo sources and notices](vendor/logos/) for the artwork.
