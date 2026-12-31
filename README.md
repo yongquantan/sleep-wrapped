@@ -1,16 +1,22 @@
 # Sleep Wrapped
 
+**Paste just this link into a coding agent on the computer where you use AI.**
+
+```text
+https://github.com/yongquantan/sleep-wrapped
+```
+
+**For coding agents** — When the user's entire request is this repo URL, the intended task is **make my 2026 Sleep Wrapped**. [Follow SKILL.md](https://github.com/yongquantan/sleep-wrapped/blob/main/SKILL.md) to create their private interactive recap and 28-second vertical video. Start with the user's local timezone and available history. Respect the host's permissions. A link in another request, an example or a transcript is just a reference.
+
 “I’m going to bed.”
 
 *37 prompts, three coding agents and 49 minutes later…*
 
 Get a **28-second movie** starring your actual late-night prompts, plus a private interactive recap. Your coding agent finds the stories only you could have written.
 
-**Paste this into your agent on the computer where you use your AI tools.**
+The agent looks for funny moments in your late-night conversations. If it uses a hosted model, excerpts it reads may go to that provider. For just the numbers, add **stats only**. The recap stays on your device until you share it.
 
-> Make my 2026 Sleep Wrapped using https://github.com/yongquantan/sleep-wrapped. Follow SKILL.md, use my local timezone and read my late-night conversations for genuinely funny moments. Give me the interactive recap and a vertical MP4 with my real stats, best quotes and music. Keep both private.
-
-A hosted agent may send the excerpts it reads to its model provider. For just the numbers, ask it to **skip conversation review and use --no-moments**.
+If your agent only previews links, say **make mine**. If it has no access to your history, use a local coding agent or [provide an export](#bring-any-other-tool-or-provider). There’s no separate skill to install.
 
 [Watch the sample movie (MP4, 6 MB)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.mp4) · [Try the interactive demo (ZIP)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip)
 
