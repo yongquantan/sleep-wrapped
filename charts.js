@@ -59,11 +59,34 @@ const mystery = [
   "0011000",
 ];
 
+function nightTimeline(count) {
+  // A short acceleration at each end makes the first few lights and the
+  // last beat distinct. Leave at least one frame per night while it fits.
+  const finish = 3.5;
+  const fps = count > finish * 30 + 1 ? 60 : 30;
+  const ramp = clamp(finish - (count - 1) / fps, 0, 0.4);
+  const lightAt = Array.from({ length: count }, (_, i) => {
+    if (count === 1) return 0;
+    const p = i / (count - 1);
+    const distance = Math.min(p, 1 - p) * (finish - ramp);
+    const fromEnd =
+      distance < ramp / 2
+        ? Math.sqrt(2 * ramp * distance)
+        : distance + ramp / 2;
+    const seconds = p < 0.5 ? fromEnd : finish - fromEnd;
+    // A mathematical frame boundary can round just past its sample time.
+    // Snap only those boundaries. Keep sub-frame timing for the glow.
+    const frame = Math.round(seconds * fps) / fps;
+    return Math.abs(seconds - frame) < 1e-9 ? frame : seconds;
+  });
+  return { fps, lightAt };
+}
+
 function nightGrid(
   c,
   stats,
   t,
-  { hidden = false, reveal = 1, month = -1, compact = false } = {},
+  { hidden = false, reveal = 1, month = -1, compact = false, lightAt } = {},
 ) {
   const accent = tones.nights[0];
   const selected = month >= 0 && !hidden;
@@ -74,6 +97,7 @@ function nightGrid(
     empty = new Path2D(),
     flare = new Path2D();
   const advance = clamp(reveal) * 1.16;
+  let night = 0;
   if (!compact) {
     const title = selected ? months[month] : String(data.year);
     lettering(c, title, 27, 101, 72, ivory, 700, -0.052, "left");
@@ -114,6 +138,22 @@ function nightGrid(
         continue;
       }
       const day = stats.days.get(date);
+      if (lightAt) {
+        // Only a recorded late night takes a turn. Keep both kinds of
+        // unlit date on the calendar even before the first light arrives.
+        if (!day?.late) {
+          pixel(day ? off : empty, x, y, day ? 7.6 : 5.4);
+          continue;
+        }
+        const age = t - lightAt[night++];
+        if (age < 0) pixel(empty, x, y, 5.4);
+        else {
+          const newest = night === lightAt.length || t < lightAt[night];
+          const glow = 1 - smooth(age / 0.12);
+          pixel(newest && age < 0.12 ? flare : on, x, y, 10.2 + glow * 3.2);
+        }
+        continue;
+      }
       const age = advance - ((m / 12) * 0.73 + (d / 31) * 0.27);
       const enter = smooth(age / 0.16);
       const flash = Math.sin(enter * Math.PI);

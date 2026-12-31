@@ -109,15 +109,15 @@ async function test(browser) {
       for (const t of times) m.paint(c, t);
       return images.slice();
     }
-    const sample = [0.8, 3.5, 6.2, 10.25, 13.8, 17, 21.1, 25.5];
+    const sample = [0, 0.8, 3.5, 6.2, 10.25, 13.8, 17, 21.1, 25.5];
     return {
-      first: at({}, [0.82]),
-      row: at({}, [10.25]),
+      first: at({}, [5.1]),
+      row: at({}, [0]),
       last: at({}, [20.8]),
       race: at({}, [13.8]),
       hidden: at({ labels: false }, sample),
       stats: at({ picks: [] }, sample),
-      icons: at({ logosOnly: true }, [10.25]),
+      icons: at({ logosOnly: true }, [3.8]),
       removed: at({ picks: [1] }, [20.8]),
     };
   });
@@ -135,8 +135,71 @@ async function test(browser) {
   assert.deepEqual(marks.hidden, []);
   assert.deepEqual(marks.stats, []);
   assert.deepEqual(marks.removed, ["pi"]);
+  await p.evaluate(() => {
+    // Sample at the same times as the encoder. Some mathematically exact
+    // boundaries (notably 106 and 211 nights) can drift by a fraction of a frame.
+    for (let count = 0; count <= 366; count++) {
+      const { fps, lightAt } = nightTimeline(count);
+      let lit = 0;
+      for (let i = 0; i <= 3.5 * fps; i++) {
+        const previous = lit;
+        while (lit < count && lightAt[lit] <= i / fps) lit++;
+        if (lit - previous > (count <= 211 ? 1 : 2))
+          throw Error("Lights skipped at " + count + " nights");
+        if (!i && count && lit !== 1) throw Error("First night missing");
+      }
+      if (lit !== count)
+        throw Error("Incomplete calendar for " + count + " nights");
+    }
+  });
+  // Read the rendered calendar at each video frame. A correct final count
+  // alone would miss skipped, duplicated or out-of-order lights.
+  const opening = await p.evaluate(() => {
+    const m = Reel.plan({ format: "feed" });
+    const c = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true });
+    c.canvas.width = m.width / 3;
+    c.canvas.height = m.height / 3;
+    c.scale(1 / 3, 1 / 3);
+    const dates = calendar.flatMap((days, month) =>
+      days.map((date, i) => {
+        const x = Math.floor((540 + ((82 + i * 28 - 480) * 970) / 960) / 3);
+        const y = Math.floor(
+          (700 + ((184 + month * 40 - 420) * 970) / 960) / 3,
+        );
+        return { date, green: 4 * (y * c.canvas.width + x) + 1 };
+      }),
+    );
+    const expected = [
+      ...new Set(data.rows.filter(([, h]) => h < 6).map(([day]) => day)),
+    ].sort();
+    const lights = new Set();
+    let finished;
+    for (let i = 0; i < 4.5 * m.fps; i++) {
+      m.paint(c, i / m.fps);
+      const pixels = c.getImageData(0, 0, c.canvas.width, c.canvas.height).data;
+      const before = lights.size;
+      for (const { date, green } of dates) {
+        if (pixels[green] > 182) {
+          if (!lights.has(date) && date !== expected[lights.size])
+            throw Error("Unexpected night " + date);
+          lights.add(date);
+        } else if (lights.has(date)) throw Error("Lost night " + date);
+      }
+      if (lights.size > before + 1 || !lights.size)
+        throw Error("Skipped a light at frame " + i);
+      if (lights.size === expected.length) finished ??= i / m.fps;
+    }
+    return [m.fps, lights.size, finished];
+  });
+  assert.deepEqual(opening, [60, 158, 3.5]);
   await p.click("#makeVideo");
   assert(await p.isVisible("#studio"));
+  assert.match(
+    await p.getAttribute("#filmSeek", "aria-valuetext"),
+    /Late nights/,
+  );
   for (const [width, height] of [
     [320, 700],
     [390, 844],
@@ -187,6 +250,10 @@ async function test(browser) {
   }
   await p.click("#swap");
   assert.deepEqual(await selection(), ["2", "1", "+"]);
+  assert.match(
+    await p.getAttribute("#filmSeek", "aria-valuetext"),
+    /The perfect button/,
+  );
   await p.click("#moviePicks button:last-child");
   assert.deepEqual(await selection(), ["+", "1", "2"]);
   await p.click("#moviePicks button:nth-child(2)");
@@ -212,7 +279,7 @@ async function test(browser) {
       c.canvas.width = film.width;
       c.canvas.height = film.height;
       drawn.length = 0;
-      for (const t of [0.9, 2.6, 4.6, 6.6, 9.7, 11.7, 13.8, 15, 17, 21, 26])
+      for (const t of [0, 2.6, 4.6, 6.6, 9.7, 11.7, 13.8, 15, 17, 21, 26])
         film.paint(c, t);
       return drawn.join(" ").replace(/\s+/g, " ");
     }
@@ -231,7 +298,7 @@ async function test(browser) {
   assert.match(draws.main, /Turn goodnight into a group project/);
   assert.match(
     draws.main,
-    /158 late nights.*43.3% of the year.*Busiest hour.*My top tools.*What if we just remove/,
+    /158 nights.*prompting past midnight.*43\.3% of the year.*I'm going to bed.*Busiest hour.*My top tools.*What if we just remove/,
   );
   assert.match(
     draws.swapped,
@@ -248,7 +315,7 @@ async function test(browser) {
   );
   assert.equal(draws.count, 1763);
   for (const text of [draws.main, draws.one, draws.none]) {
-    assert.match(text, /158 late nights/);
+    assert.match(text, /158 nights prompting past midnight/);
     assert.match(text, /255 prompts from midnight to 6 am/);
     assert.match(text, /DEMO/);
   }

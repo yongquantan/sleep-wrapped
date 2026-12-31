@@ -33,9 +33,11 @@
   function showFrame(t, source) {
     elapsed = clamp(t, 0, movie.duration);
     if (source) ctx.drawImage(source, 0, 0);
-    else if (elapsed === 0)
-      movie.paint(ctx, 0.78); // Paused cover
-    else movie.paint(ctx, Math.min(elapsed, movie.duration - 1 / 30));
+    else
+      movie.paint(
+        ctx,
+        Math.min(elapsed, movie.duration - 1 / (saved.fps || movie.fps)),
+      );
     const section = movie.chapters
       .filter(([time]) => time <= elapsed)
       .at(-1)[1];
@@ -105,7 +107,7 @@
   for (const [i, b] of [...$("chapters").children].entries()) {
     b.onclick = () => {
       pause();
-      showFrame([0.83, 10, 20.78, 25.5][i]);
+      showFrame([0, movie.first ? 12 : 9.5, 20.78, 25.5][i]);
     };
   }
   play.onclick = canvas.onclick = toggle;
@@ -235,7 +237,7 @@
   }
   $("swap").onclick = () => {
     picks.reverse();
-    refresh(0.78);
+    refresh(5.1);
   };
   $("numbersOnly").onclick = () => {
     if (picks.length) {
@@ -274,7 +276,7 @@
     try {
       const blob = await MovieFile.encode(movie, {
         signal: task.signal,
-        fps: saved.fps || 30,
+        fps: saved.fps || movie.fps,
         progress(fraction, source) {
           showFrame(fraction * movie.duration, source);
           status.textContent =

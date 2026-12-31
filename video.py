@@ -41,7 +41,10 @@ def add_options(parser):
     )
     video.add_argument("--silent", action="store_true", help="omit the music track")
     video.add_argument(
-        "--fps", choices=(30, 60), type=int, help="frames per second (default 30)"
+        "--fps",
+        choices=(30, 60),
+        type=int,
+        help="frames per second (default 60 for more than 106 late nights, else 30)",
     )
     video.add_argument(
         "--browser", type=Path, help="path to a local Chrome or Edge executable"
@@ -84,7 +87,10 @@ def settings(args, data):
             f"Choose one or two distinct story numbers. This recap has {count}."
         )
     shape = args.format or saved.get("format", "vertical")
-    fps = args.fps or saved.get("fps", 30)
+    # The first dot is on frame zero. The other dates have 3.5 seconds
+    # to light up in order, matching the editor's automatic rate in film.js.
+    nights = {day for day, hour, _, _, n in data["rows"] if hour < 6 and n}
+    fps = args.fps or saved.get("fps", 60 if len(nights) > 106 else 30)
     if shape not in ("vertical", "feed", "wide") or fps not in (30, 60):
         raise ValueError("Unsupported video format or frame rate")
     icons_only = not args.hide_labels and (

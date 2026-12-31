@@ -75,7 +75,7 @@ class Video(unittest.TestCase):
                 "format": "vertical",
                 "music": True,
                 "labels": True,
-                "fps": 30,
+                "fps": 60,
             },
         )
         self.assertEqual(
@@ -113,6 +113,18 @@ class Video(unittest.TestCase):
         self.assertEqual(self.options()["picks"], [])
         with self.assertRaises(ValueError):
             self.options("--video-moments", "1")
+
+    def test_dot_timing_uses_distinct_nights_and_honours_explicit_rate(self):
+        rows = self.data["rows"]
+        dates = sorted({day for day, hour, *_ in rows if hour < 6})
+        self.data["rows"] = [r for r in rows if r[0] in dates[:106] or r[1] >= 6]
+        self.assertEqual(self.options()["fps"], 30)
+        self.data["rows"].append([dates[106], 2, "Example", "Unknown", 1])
+        self.assertEqual(self.options()["fps"], 60)
+        self.assertEqual(self.options("--fps", "30")["fps"], 30)
+        self.data["video"] = {"fps": 30}
+        self.assertEqual(self.options()["fps"], 30)
+        self.assertEqual(self.options("--fps", "60")["fps"], 60)
 
     def test_previous_report_is_data_only(self):
         marker = "</script><script>unexpectedCommand()</script>"
@@ -157,7 +169,7 @@ class Video(unittest.TestCase):
         self.data = video.read_report(report)
         self.assertEqual(
             self.options(),
-            {"picks": [], "format": "feed", "music": False, "labels": False, "fps": 30},
+            {"picks": [], "format": "feed", "music": False, "labels": False, "fps": 60},
         )
         self.assertEqual(len(self.data["moments"]), 3)
         self.assertEqual(self.options("--video-moments", "3")["picks"], [2])
