@@ -7,8 +7,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from datetime import datetime, timezone
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 import video
 from moments import record, verify
@@ -152,6 +155,18 @@ class Video(unittest.TestCase):
                     [name for name, audio in tracks.items() if audio in page],
                     [expected],
                 )
+
+    def test_source_only_copy_still_makes_a_report(self):
+        missing = str(self.root / "missing.m4a")
+        warning = StringIO()
+        with patch.object(video, "soundtrack", return_value=missing), redirect_stderr(warning):
+            html = build_html(self.data)
+        self.assertIn("silent", warning.getvalue())
+        self.assertIn('const filmScore = "";', html)
+        self.assertNotIn("__SCORE__", html)
+        report = self.root / "without-music.html"
+        report.write_text(html, encoding="utf-8")
+        self.assertEqual(video.read_report(report), self.data)
 
     def test_previous_report_is_data_only(self):
         marker = "</script><script>unexpectedCommand()</script>"

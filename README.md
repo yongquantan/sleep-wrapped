@@ -59,6 +59,7 @@ Expand the preview to jump to the opening, numbers, reveal or final card. Then c
 - **Logos only** keeps the icons and skips the labels, message times and ranking. **Hidden** removes the icons too. Names and times in the actual words of a story or award remain in either mode.
 - **Stats only** removes stories, awards, app icons, names and individual message times from the video. The private HTML still contains its original stories.
 - **Music** controls both the instrumental and the drops. At 20 or more late nights the drops build to a quick run. For 2–19 nights they mark the first and last lights. With no late nights or just one, you get the original music alone. Each report embeds only its own mix.
+- The full checkout includes the original audio. If your agent retrieves only source files, you'll still get the recap and a silent video. Use a full checkout to include sound.
 - The editor exports the full-year story counts. Activity filters and the adjustable cutoff only affect the Activity tab.
 - Choose vertical 9:16 (1080 × 1920), feed 4:5 (1080 × 1350) or wide 16:9 (1920 × 1080). All three recompose the art and type for the frame.
 
@@ -143,6 +144,8 @@ Review includes user inputs from 9 pm through 5:59 am, with excerpts up to 420 c
 Your agent can use [Recall](https://github.com/arjunkmrm/recall) to find surrounding context in Claude Code and Codex. The report uses message-level timestamps from the original histories. A small MIT-licensed timestamp helper from the Recall skill is included in [vendor/recall](vendor/recall). You can run the recap without installing the skill. Identical text in the same app within five seconds is collapsed across local sources. This can merge genuine rapid repeats. App schemas change, and unknown thread origins, agent-written messages or missing records can distort totals. Check the date span by app before drawing conclusions.
 
 ## Bring any other tool or provider
+
+**Devin Cloud** can join your local CLI history through a personal export. If your installed version of Recall has `--export-devin-cloud`, you can use `--offline --export-devin-cloud /private/folder/cloud.jsonl` to export cached human prompts as timestamps. Include `--with-text` only for story review. Add that file once with `--import`. A regular installation of Sleep Wrapped never needs your API key.
 
 For a new tool, export **one row per human input**. A timestamp alone cannot separate a person from an unattended agent. Use offset-aware ISO 8601 or Unix seconds/milliseconds. Pick a non-sensitive tool name. `app` still works as an alias for `harness`.
 

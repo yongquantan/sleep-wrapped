@@ -306,7 +306,12 @@ def build_html(data):
             f"/* {asset} */", (HERE / asset).read_text(encoding="utf-8")
         )
     track = HERE / video.soundtrack(data["rows"])
-    score = base64.b64encode(track.read_bytes()).decode("ascii")
+    try:
+        score = base64.b64encode(track.read_bytes()).decode("ascii")
+    except FileNotFoundError:
+        # Some agents can retrieve source files but skip binary assets.
+        print("No bundled soundtrack found. The recap and video will be silent.", file=sys.stderr)
+        score = ""
     page = page.replace("__SCORE__", score)
     assets = logos.bundle(data)
     page = page.replace("__LOGOS__", json.dumps(assets, separators=(",", ":")))

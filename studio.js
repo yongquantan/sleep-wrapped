@@ -17,7 +17,9 @@
   let picks = saved.picks?.slice() || defaults.slice(),
     previous = defaults.slice(),
     format = saved.format || "vertical";
-  music.checked = saved.music !== false;
+  music.disabled = !filmScore;
+  music.checked = !music.disabled && saved.music !== false;
+  if (music.disabled) music.parentElement.title = "This copy has no soundtrack.";
   labels.value = saved.logosOnly
     ? "logos"
     : saved.labels === false
