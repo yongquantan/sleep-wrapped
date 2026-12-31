@@ -116,6 +116,11 @@ def verify(events, picks):
                 "quote_index": quoted[0],
                 "trace": [[r["at"], r["tool"]] for r in evidence],
             }
+            if "video_setup" in pick:
+                short = safe(pick["video_setup"], 96)
+                if any(c in short for c in '“”"'):
+                    raise ValueError("Use the quote field for direct quotations")
+                card["video_setup"] = short
             if "award" in pick:
                 award = safe(pick["award"], 56)
                 if i != 1 or any(c in award for c in '“”"'):
@@ -141,21 +146,24 @@ def demo_picks(events):
         (
             "A 49-minute goodnight.",
             "I sent this to Claude Code at 12:07 am. Then I sent 37 more prompts across three tools.",
+            "After this, I sent another 37 prompts across three tools.",
             "I'm going to bed",
         ),
         (
             "The perfect button.",
             "I spent an hour and 48 minutes asking Pi to make one button smaller. Eventually I got it down to zero pixels.",
+            "I spent 108 minutes asking Pi to make a button smaller. Then it hit me.",
             "What if we just remove the button?",
         ),
         (
             "A second opinion.",
             "I asked Claude Code for a decision and Codex for a second opinion. Ninety seconds in, I had a new job for Devin.",
+            "I asked for a second opinion. Ninety seconds in, I needed a third.",
             "Can you break the tie?",
         ),
     ]
     picks = []
-    for (title, setup, quote), rows, art in zip(
+    for (title, setup, video_setup, quote), rows, art in zip(
         copy, groups.values(), ("moon", "cursor", "chat")
     ):
         # Show each participating tool and the final message on the timeline.
@@ -170,6 +178,7 @@ def demo_picks(events):
             {
                 "title": title,
                 "setup": setup,
+                "video_setup": video_setup,
                 "quote": quote,
                 "events": [r["id"] for r in selected],
                 "art": art,

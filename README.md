@@ -4,25 +4,28 @@
 
 *37 prompts, three coding agents and 49 minutes later…*
 
-Your coding agent reads your late-night conversations, finds the stories only you could have written and turns them into a private, interactive year in review.
+Get a **28-second movie** starring your actual late-night prompts, plus a private interactive recap. Your coding agent finds the stories only you could have written.
 
 **Paste this into your agent on the computer where you use your AI tools.**
 
-> Make my 2026 Sleep Wrapped using https://github.com/yongquantan/sleep-wrapped. Follow SKILL.md, use my local timezone, read my late-night conversation excerpts to find genuinely funny moments and keep my recap private.
+> Make my 2026 Sleep Wrapped using https://github.com/yongquantan/sleep-wrapped. Follow SKILL.md, use my local timezone and read my late-night conversations for genuinely funny moments. Give me the interactive recap and a vertical MP4 with my real stats, best quotes and music. Keep both private.
 
 A hosted agent may send the excerpts it reads to its model provider. For just the numbers, ask it to **skip conversation review and use --no-moments**.
 
-[Download the interactive demo (ZIP)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip) · Unzip and open `demo.html` in your browser. All demo conversations and numbers are fictional.
+[Watch the sample movie (MP4, 5.5 MB)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.mp4) · [Try the interactive demo (ZIP)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip)
+
+Unzip and open `demo.html` in desktop Chrome or Edge. Choose **Make video** to try your own edit. All demo conversations and numbers are fictional.
 
 <a href="https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="preview.png">
-    <img src="preview.webp" alt="A fictional 49-minute goodnight, the night-count quiz, a tool race and a group project award">
+    <img src="preview.webp" alt="A fictional 49-minute goodnight, the night-count quiz, a tool race, a group project award and the video editor">
   </picture>
 </a>
 
 ## What's inside
 
+- **Make video** turns your numbers and up to two of your moments into a movie. Pick the order, watch the preview and save an MP4 with or without the original score.
 - **Stories** pair your words with a little animation. Guess how many nights you prompted after midnight, explore your busiest hour and watch your top five tools change places month by month. Drag the time slider to settle a debate.
 - **The last card** brings the strongest joke back as a personal award when your agent finds a good one. Preview any story and download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
@@ -37,6 +40,33 @@ Swipe or use the arrow keys to move through stories. Press Play for a hands-free
 The agent you already use. [SKILL.md](SKILL.md) has it read sequences of messages across conversations, check the context, write the setup, choose an illustration and optionally give you a very specific award. The generator verifies the quote against the cited excerpts and labels it with the time and tool on that message. There's no joke dictionary, extra AI service or additional API key. Your agent makes the editorial calls. Check its interpretation before sharing.
 
 A time and a tool name are enough for the charts. Stories also need user message text. The generator alone gives you numbers and graphs. The agent adds personal stories when it finds something worth telling.
+
+## Make another cut
+
+Open **Make video** in the Stories tab. The first two moments are selected by default. Tap a number to drop a story, pick another to replace the second or choose **Swap order**. With one story, the punchline gets the big reveal at 20 seconds. With none, your hours, late nights and streaks tell the story.
+
+<img src="video-editor.png" width="720" alt="Choosing two fictional moments and previewing a vertical video">
+
+Expand the preview to jump to the opening, numbers, reveal or final card. Then choose **Create MP4** and **Download MP4**. Supported devices also offer a share sheet. You can do this offline without asking the agent to read your history again.
+
+- **Stats only** removes stories, awards, tool names and individual message times from the video. The private HTML still contains its original stories.
+- Turning off **Tool & time labels** also removes the tool race. Names or times written into a setup, quote or award remain. Review the actual movie before sharing.
+- The editor exports the full-year story counts. Activity filters and the adjustable cutoff only affect the Activity tab.
+- Choose vertical 9:16 (1080 × 1920), feed 4:5 (1080 × 1350) or wide 16:9 (1920 × 1080). All three recompose the art and type for the frame.
+
+### From a terminal
+
+Already have a report? Render a new video directly from its saved data. These commands work with the included demo too.
+
+```sh
+python3 video.py demo.html --out ../first.mp4
+python3 video.py demo.html --out ../remix.mp4 --format feed --video-moments 3,1 --hide-labels
+python3 video.py demo.html --out ../numbers.mp4 --stats-only --silent --format wide
+```
+
+To generate both files in one pass, add `--video ../movie.mp4` to a `wrapped.py` command. The same options work in both commands. Use `--video-moments 2` for a solo story or `--video-moments 2,1` for a different order. Numbers start at 1. The default is 30 fps, with `--fps 60` available. The HTML remembers settings supplied at generation. Edits made in the browser last only while the tab stays open.
+
+MP4 export needs a recent Chrome or Edge with H.264 encoding. The command opens a temporary browser profile on your machine, renders the animation and removes that profile. It never records your screen or microphone. No server, Node, FFmpeg or additional API key is required. If detection fails, set `SLEEP_WRAPPED_BROWSER` or pass `--browser` with the executable path. If a cloud agent cannot run a browser, take the HTML to a compatible computer and choose **Make video**. No need to move your history.
 
 ## Bring your own tool
 
@@ -65,7 +95,7 @@ For the agent workflow, the program has two extra steps. Use the same source fla
 ```sh
 python3 wrapped.py --local --year 2026 --tz Asia/Singapore --review ../review.jsonl
 # The running agent reads the review and writes ../picks.json following SKILL.md.
-python3 wrapped.py --local --year 2026 --tz Asia/Singapore --picks ../picks.json --out ../stories.html
+python3 wrapped.py --local --year 2026 --tz Asia/Singapore --picks ../picks.json --out ../stories.html --video ../stories.mp4
 ```
 
 Review includes user inputs from 9 pm through 5:59 am, with excerpts up to 420 characters. The agent can read nearby context when permitted. For text imports include a human role and text, such as this fictional JSONL record.
@@ -140,11 +170,12 @@ In mapping mode, specify `timestamp` and `role`, plus any of `provider`, `harnes
 The Python generator and the HTML run offline. The agent running the skill has its own data policy. With a hosted agent, excerpts it reads can leave your machine. For a fully local review use a local agent, or run the numbers-only command yourself.
 
 - Keep reports, exports and intermediate files out of shared folders. The temporary review contains **real conversation excerpts**, timestamps and opaque identifiers. It masks some common sensitive strings, but can miss private information. Delete the temporary review and picks after checking your report.
-- The HTML contains counts by evening date, hour, tool and provider. Stories add the selected title, setup, quote, illustration choice, optional award and timeline times and tool names. The HTML does not include the review file or original thread IDs.
+- The HTML contains counts by evening date, hour, tool and provider. Stories add the selected title, setup, optional shorter video setup, quote, illustration choice, optional award and timeline times and tool names. The HTML does not include the review file or original thread IDs.
+- **Keep the HTML private.** Share only a reviewed MP4 or PNG. The MP4 contains rendered pixels and the optional bundled soundtrack. It can show your chosen jokes, award, timestamps, tool ranking and activity patterns. It does not attach the report, source files or private event timeline.
 - The image preview shows what you would share. Story images can include quotes, names of tools and clock times. Rankings show tool labels. The final card can include the editorial award. Activity summaries omit quotes, tool names and individual timestamps. No PNG includes the private timeline. Nothing is posted automatically.
 
 ## Contributing
 
-Use synthetic fixtures only. Run `python3 -m unittest` to check imports and story validation. If you change the story player, rebuild `demo.html` in a fresh path with `--demo --year 2026 --tz UTC` and replace the checked-in demo. Refresh the download with `python3 -m zipfile -c demo.zip demo.html`. Run `node test_player.cjs` if Playwright and its Chromium browser are available. The browser check runs offline against the fictional demo. No JavaScript packages are needed to generate or view a recap.
+Use synthetic fixtures only. Run `python3 -m unittest` to check imports and story validation. If you change the story player, rebuild `demo.html` in a fresh path with `--demo --year 2026 --tz UTC` and replace the checked-in demo. Refresh the download with `python3 -m zipfile -c demo.zip demo.html`. Run `node test_player.cjs` and `node test_video.cjs` with Playwright and H.264-capable Chromium. Both tests run offline against the fictional demo. The second checks actual downloads, canceled exports, discarded quotes, music and sharing with a simulated share sheet. No JavaScript packages are needed to generate or view a recap.
 
 MIT license.

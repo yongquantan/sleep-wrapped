@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:"
     />
     <title>Sleep Wrapped</title>
     <style>
@@ -1175,6 +1175,7 @@
           transition: none !important;
         }
       }
+      /* studio.css */
     </style>
   </head>
   <body>
@@ -1195,17 +1196,33 @@
           ><button data-view="activity">Activity</button
           ><button data-view="wind">Wind down</button>
         </nav>
-        <button id="headSave" class="primary">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-          >
-            <path d="M12 16V3m-5 8 5 5 5-5M4 17v3h16v-3" /></svg
-          ><span id="saveLabel">Save story</span>
-        </button>
+        <div id="exports">
+          <button id="headSave" title="Save image" class="primary">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            >
+              <path d="M12 16V3m-5 8 5 5 5-5M4 17v3h16v-3" /></svg
+            ><span id="saveLabel">Save story</span>
+          </button>
+          <button id="makeVideo" aria-haspopup="dialog">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            >
+              <rect x="2.5" y="5.5" width="13" height="13" rx="3.5" />
+              <path d="m15.5 10 6-3.5v11l-6-3.5z" />
+            </svg>
+            Make video
+          </button>
+        </div>
       </header>
       <div id="stories">
         <section id="stage">
@@ -1391,6 +1408,156 @@
       <div class="actions" style="flex-wrap: wrap">
         <button id="take" class="primary">Download PNG ↓</button>
         <button id="copyImage" hidden>Copy image</button>
+      </div>
+    </dialog>
+    <dialog id="studio" aria-labelledby="studioTitle">
+      <div class="studioShell">
+        <div class="monitor">
+          <div id="screenBox">
+            <canvas id="screen" aria-label="Video preview"></canvas>
+          </div>
+          <div class="transport">
+            <button id="filmPlay" aria-label="Play preview">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path id="playIcon" d="M6 3 21 12 6 21Z" />
+                <path id="pauseIcon" d="M5 4h5v16H5zM14 4h5v16h-5z" hidden />
+              </svg>
+            </button>
+            <input
+              type="range"
+              min="0"
+              max="28"
+              step="0.01"
+              id="filmSeek"
+              aria-label="Preview position"
+            />
+            <span id="filmTime">0:00 / 0:28</span>
+            <button
+              id="filmZoom"
+              aria-label="Expand preview"
+              title="Expand preview"
+              aria-pressed="false"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path
+                  class="openSize"
+                  d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"
+                />
+                <path
+                  class="closeSize"
+                  d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"
+                />
+              </svg>
+            </button>
+          </div>
+          <div id="chapters" role="group" aria-label="Preview scenes">
+            <button>Opening</button>
+            <button>Numbers</button>
+            <button>Reveal</button>
+            <button>Card</button>
+          </div>
+        </div>
+        <div class="studioPanel">
+          <div class="row">
+            <h3 id="studioTitle">Make your video</h3>
+            <button
+              class="plain"
+              id="studioClose"
+              aria-label="Close video editor"
+              autofocus
+            >
+              <svg
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="M5 5 19 19M5 19 19 5" />
+              </svg>
+            </button>
+          </div>
+          <div id="filmInfo"></div>
+          <fieldset id="edits">
+            <div id="shapes" role="group" aria-label="Video format">
+              <button
+                data-ratio="vertical"
+                aria-label="Vertical 9 by 16"
+                title="Vertical"
+              >
+                <i></i>9:16
+              </button>
+              <button data-ratio="feed" aria-label="Feed 4 by 5" title="Feed">
+                <i></i>4:5
+              </button>
+              <button data-ratio="wide" aria-label="Wide 16 by 9" title="Wide">
+                <i></i>16:9
+              </button>
+            </div>
+            <div id="momentsSection">
+              <div class="row">
+                <b id="pickHeading">Moments</b>
+                <div class="actions">
+                  <button
+                    id="swap"
+                    title="Reverse the order of the two moments"
+                  >
+                    Swap order
+                  </button>
+                  <button id="numbersOnly">Stats only</button>
+                </div>
+              </div>
+              <div
+                id="moviePicks"
+                role="group"
+                aria-label="Choose up to two moments in order"
+              ></div>
+              <div id="pickHint"></div>
+            </div>
+            <div class="toggles">
+              <label for="filmMusic"
+                >Music
+                <input type="checkbox" role="switch" id="filmMusic" checked
+              /></label>
+              <label for="filmLabels" id="labelToggle"
+                >Tool &amp; time labels
+                <input type="checkbox" role="switch" id="filmLabels" checked
+              /></label>
+            </div>
+          </fieldset>
+          <div class="studioFoot">
+            <div id="moviePrivacy"></div>
+            <div id="filmStatus" role="status"></div>
+            <div class="fileActions">
+              <button id="createMovie" class="cta">
+                <svg
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-linejoin="round"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <path d="M3 9h18M7 3l3 6m3-6 3 6m-6 4 5 2-5 2z" />
+                </svg>
+                Create MP4
+              </button>
+              <button id="cancelMovie" hidden>Cancel</button>
+              <a id="downloadMovie" class="cta" hidden>Download MP4 ↓</a>
+              <button id="sendMovie" hidden>Share…</button>
+            </div>
+          </div>
+        </div>
       </div>
     </dialog>
     <script>
@@ -1665,6 +1832,10 @@
           ".png";
         a.click();
       };
+      const filmScore = "__SCORE__";
+      /* film.js */
+      /* mp4.js */
+      /* studio.js */
     </script>
   </body>
 </html>

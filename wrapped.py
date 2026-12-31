@@ -1,6 +1,7 @@
 """Generate a self-contained, offline recap of late-night AI inputs."""
 
 import argparse
+import base64
 import datetime as dt
 import hashlib
 import json
@@ -15,6 +16,7 @@ from itertools import chain
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import video
 from adapters import additional
 from imports import imported, label
 from moments import demo_picks, record, review, verify
@@ -284,6 +286,29 @@ def aggregate(events, year, zone, now, stories=None):
     return [[*k, v] for k, v in sorted(counts.items())]
 
 
+def build_html(data):
+    """Everything needed to read, preview and export is in the one file."""
+    page = (HERE / "template.htm").read_text(encoding="utf-8")
+    # Inline the player before inserting JSON. User text must never be templated.
+    for asset in (
+        "studio.css",
+        "illustrations.js",
+        "stories.js",
+        "posters.js",
+        "film.js",
+        "mp4.js",
+        "studio.js",
+    ):
+        page = page.replace(
+            f"/* {asset} */", (HERE / asset).read_text(encoding="utf-8")
+        )
+    score = base64.b64encode((HERE / "soundtrack.m4a").read_bytes()).decode("ascii")
+    page = page.replace("__SCORE__", score)
+    return page.replace(
+        "__DATA__", json.dumps(data, allow_nan=False).replace("<", r"\u003c")
+    )
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--year", type=int, default=dt.date.today().year)
@@ -330,7 +355,20 @@ def main():
         type=Path,
         help="verify the agent's stories against the original input records",
     )
+    p.add_argument(
+        "--video", type=Path, help="also render a new MP4 from the same recap"
+    )
+    video.add_options(p)
     args = p.parse_args()
+    if args.video:
+        if args.review:
+            p.error("Use --video when rendering the recap, after --review")
+        try:
+            video.check_target(args.video)
+        except ValueError as exc:
+            p.error(str(exc))
+    elif video.has_options(args):
+        p.error("Add --video FILE.mp4 to use video options")
     if (args.review or args.picks) and (args.no_moments or args.demo):
         p.error("Use --review or --picks with personal sources only")
     need_text = args.review or args.picks or (args.demo and not args.no_moments)
@@ -419,27 +457,42 @@ def main():
         "mode": mode,
         "rows": rows,
     }
-    page = (HERE / "template.htm").read_text(encoding="utf-8")
-    # Inline the player before inserting JSON. User text must never be templated.
-    for asset in ("illustrations.js", "stories.js", "posters.js"):
-        page = page.replace(
-            f"/* {asset} */", (HERE / asset).read_text(encoding="utf-8")
-        )
+    try:
+        options = video.settings(args, data) if args.video else None
+    except ValueError as exc:
+        p.error(str(exc))
+    if options and video.has_options(args):
+        data["video"] = options
+    page = build_html(data)
     with open(
         args.out,
         "x",
         encoding="utf-8",
         opener=lambda path, flags: os.open(path, flags, 0o600),
     ) as f:
-        f.write(page.replace("__DATA__", json.dumps(data).replace("<", r"\u003c")))
-    print(len({r[2] for r in rows}), "harnesses,", sum(r[4] for r in rows), "inputs")
+        f.write(page)
+    apps = len({r[2] for r in rows})
+    dates = len({r[0] for r in rows})
+    total = sum(r[4] for r in rows)
+    print(
+        apps,
+        "harness," if apps == 1 else "harnesses,",
+        total,
+        "input" if total == 1 else "inputs",
+    )
     print(
         args.out,
-        len({r[0] for r in rows}),
-        "active dates,",
+        dates,
+        "active date," if dates == 1 else "active dates,",
         len({r[0] for r in rows if r[1] < 6}),
         "with midnight–06:00 activity",
     )
+
+    if args.video:
+        try:
+            video.export(page, args.video, options, args.browser)
+        except (ValueError, OSError) as exc:
+            p.error(f"HTML saved at {args.out}. {exc}")
 
 
 if __name__ == "__main__":

@@ -256,7 +256,7 @@ function dial(c, stats, t, hidden = false, reveal = 1) {
     );
   });
 }
-function barsArt(c, t, stats, selected, range = false) {
+function barsArt(c, t, stats, selected, range = false, compact = false) {
   const max = Math.max(...stats.bins, 1),
     bw = 36,
     offset = 66,
@@ -264,30 +264,34 @@ function barsArt(c, t, stats, selected, range = false) {
   const marker = offset + bw * selected;
   let k = ease(t / 1.1);
   const height = (i) => 12 + (371 * stats.bins[i]) / max;
-  lettering(
-    c,
-    hourLabel(selected),
-    48,
-    104,
-    82,
-    ivory,
-    700,
-    -0.055,
-    "left",
-    375,
-  );
-  lettering(
-    c,
-    quantity(stats.bins[selected], "prompt"),
-    910,
-    102,
-    44,
-    "#ffdf92",
-    500,
-    -0.025,
-    "right",
-    449,
-  );
+  if (compact) {
+    lettering(c, "PROMPTS BY HOUR", 480, 103, 32, "#ffdf92", 600, 0.08);
+  } else {
+    lettering(
+      c,
+      hourLabel(selected),
+      48,
+      104,
+      82,
+      ivory,
+      700,
+      -0.055,
+      "left",
+      375,
+    );
+    lettering(
+      c,
+      quantity(stats.bins[selected], "prompt"),
+      910,
+      102,
+      44,
+      "#ffdf92",
+      500,
+      -0.025,
+      "right",
+      449,
+    );
+  }
   for (let j = 0; j < 4; j++) rect(c, 47, 584 - 128 * j, 864, 2, 1, "#fff2");
   for (let i of hours) {
     let ratio = pop((t - 0.014 * i) / 0.92),
@@ -742,6 +746,7 @@ function storyCopy(s) {
   }
   if (s.kind === "finale") {
     button("Save my card", "solid", () => $("headSave").click());
+    button("Make video", "make", () => $("makeVideo").click());
     button("Plan tomorrow  →", "thin", () => switchView("wind"));
   }
   if (s.kind === "ranking") {

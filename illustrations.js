@@ -527,7 +527,9 @@ function illustrate(c, s, t, opts = {}) {
   local(c, 480, 420, 0, 1, () => {
     c.lineCap = c.lineJoin = "round";
     if (!opts.bare) trail(c, t, accent);
-    const stamp = s.trace?.[s.quoteIndex]?.[0] || "2000-01-01T00:00:00";
+    const stamp =
+      s.trace?.[s.quoteIndex]?.[0] ||
+      "2000-01-01T" + (s.clockFace || "00:00:00");
     local(c, 0, 0, 0, opts.scale ?? 1, () => {
       if (s.art === "alarm") alarm(c, t, stamp, opts.ring);
       else if (s.art === "laptop") laptop(c, t, opts.lid);

@@ -7,3 +7,5 @@ __pycache__/
 
 *.ndjson
 .ruff_cache/
+*.mp4
+*.webm
