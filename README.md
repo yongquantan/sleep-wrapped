@@ -12,21 +12,21 @@ Get a **28-second movie** starring your actual late-night prompts, plus a privat
 
 A hosted agent may send the excerpts it reads to its model provider. For just the numbers, ask it to **skip conversation review and use --no-moments**.
 
-[Watch the sample movie (MP4, 5.5 MB)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.mp4) · [Try the interactive demo (ZIP)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip)
+[Watch the sample movie (MP4, 6 MB)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.mp4) · [Try the interactive demo (ZIP)](https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip)
 
 Unzip and open `demo.html` in desktop Chrome or Edge. Choose **Make video** to try your own edit. All demo conversations and numbers are fictional.
 
 <a href="https://github.com/yongquantan/sleep-wrapped/raw/refs/heads/main/demo.zip">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="preview.png">
-    <img src="preview.webp" alt="A fictional 49-minute goodnight, the night-count quiz, a tool race, a group project award and the video editor">
+    <img src="preview.webp" alt="A fictional goodnight, the late-night quiz, a year of dots, the hourly chart, tool rankings and the video editor">
   </picture>
 </a>
 
 ## What's inside
 
-- **Make video** turns your numbers and up to two of your moments into a movie. Your most-used apps pop in on the beat. Pick the order, watch the preview and save an MP4 with or without the original score.
-- **Stories** pair your words with a little animation. Guess how many nights you prompted after midnight, explore your busiest hour and watch your top five tools change places month by month. Drag the time slider to settle a debate.
+- **Make video** turns your numbers and up to two of your moments into a movie. The dots light up in time with an [original instrumental score](soundtrack.m4a) made with Sound. Pick the order, watch the preview and save an MP4 with or without music.
+- **Stories** pair your words with a little animation. Guess how many nights you prompted after midnight, then watch one dot light up for each of those nights. Tap a month to see its count, slide through the hours and watch your top five tools change places.
 - **The last card** brings the strongest joke back as a personal award when your agent finds a good one. Preview any story and download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
 - **Wind down** works backwards from a wake time. Copy a handoff for your agent, close the laptop and pick up in the morning.
@@ -111,9 +111,11 @@ Review includes user inputs from 9 pm through 5:59 am, with excerpts up to 420 c
 ## What the numbers mean
 
 - An **input** is a saved user message, reply or command. A single input can be enough to count a night. Some tools write scripted inputs as users, and some conversations disappear as history rotates.
-- An **active date** runs from 06:00 until just before 06:00 the following morning. A Tuesday 02:00 message belongs to Monday night. Only completed dates with activity enter the denominator. Changing tools resets the provider filter. The selected year refers to the evening date. Travel is normalized to one timezone.
+- An **active date** runs from 06:00 until just before 06:00 the following morning. A Tuesday 02:00 message belongs to Monday night. The selected year refers to the evening date. Only completed dates count. Travel is normalized to one timezone.
 - The default **late window** is midnight through 05:59. Its start is adjustable. The busiest hour and the comparison with the 11 pm hour use the full selected app history, independent of that cutoff. The streak requires consecutive calendar dates.
-- The year dial has one dot per date, grouped by month. Bright dots mark late nights. The percentage uses active dates. The tool race uses cumulative late prompts through each month, from the first month with late activity to the last. The sliders in Stories explore the full year. Only Activity responds to filters.
+- **One dot per night.** The calendar covers all 365 or 366 dates in the year. Each row is a month. Bright dots mark late activity, muted dots mark earlier use only and the faintest dots mean no records. Missing dates can include future nights or gaps in history. Tap a row or drag the slider to inspect a month. Move the slider all the way left to return to the year.
+- The **share of the year** compares recorded late nights with the full calendar year. **Activity** also shows the percentage of active dates with late prompts. These use different totals. Only Activity responds to the filters. Changing tools resets the provider filter.
+- The **hour and tool charts** use dots to draw bars. Their lengths show relative volume and the labels give exact counts. The tool race uses cumulative late prompts through each month, from the first month with late activity to the last.
 - The report measures activity. It cannot determine when you slept, how long you were awake, or why. The wake-time planner is an adjustable example with an 8½-hour sleep opportunity. See [CDC sleep guidance](https://www.cdc.gov/sleep/about/index.html).
 
 ## Local sources and limits

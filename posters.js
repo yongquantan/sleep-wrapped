@@ -140,7 +140,30 @@ function panel(
   }
   sky(c, 1080, 1350, s, 0, true);
   coverBrand(c, ivory, accent);
-  if (s.kind === "ranking") {
+  if (s.kind === "nights" || s.kind === "hour") {
+    const yearly = s.kind === "nights",
+      filtered = stats !== full;
+    const subtitle = yearly
+      ? filtered
+        ? s.label
+        : yearFact(stats.night)
+      : s.label;
+    block(c, s.title, 67, 159, 951, 148, 126, ivory, 720, 1.02, -0.05);
+    lettering(c, subtitle, 74, 369, 65, accent, 520, -0.039, "left", 935);
+    local(c, 60, yearly ? 276 : 330, 0, 1, () => {
+      if (yearly) nightGrid(c, stats, 2, { compact: true });
+      else barsArt(c, 2, stats, stats.peak, true, true);
+    });
+    if (yearly) {
+      const desc = filtered
+        ? s.body
+        : quantity(stats.late, "prompt") + " from midnight to 6 am.";
+      block(c, desc, 72, 973, 932, 122, 51, ivory, 540);
+      block(c, s.point, 72, 1120, 932, 85, 47, accent, 550);
+    } else {
+      block(c, s.body, 72, 1057, 932, 163, 49, ivory, 500);
+    }
+  } else if (s.kind === "ranking") {
     block(
       c,
       "Your top tools",

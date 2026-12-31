@@ -407,6 +407,7 @@
       #stage[data-kind="finale"] #art {
         cursor: pointer;
       }
+      #stage[data-kind="nights"] #art,
       #stage[data-kind="hour"] #art {
         cursor: crosshair;
       }
@@ -470,6 +471,35 @@
         cursor: pointer;
         height: 30px;
         margin: 0;
+      }
+      #scrub {
+        appearance: none;
+        background: transparent;
+      }
+      #scrub::-webkit-slider-runnable-track {
+        height: 3px;
+        border-radius: 2px;
+        background: #ffffff3d;
+      }
+      #scrub::-webkit-slider-thumb {
+        appearance: none;
+        background: var(--accent);
+        box-shadow: 0 0 14px var(--glow);
+        border-radius: 50%;
+        width: 15px;
+        height: 15px;
+        margin-top: -6px;
+      }
+      #scrub::-moz-range-track {
+        background: #ffffff3d;
+        height: 3px;
+      }
+      #scrub::-moz-range-thumb {
+        background: var(--accent);
+        border: none;
+        border-radius: 50%;
+        width: 15px;
+        height: 15px;
       }
       #details button {
         font-size: 14px;
@@ -772,23 +802,36 @@
       }
       #bars button {
         position: relative;
-        background: #dfe2e9;
-        min-height: 4px;
+        --dots: #a8aeba;
+        background: transparent;
+        height: 100%;
         padding: 0;
         border: 0;
-        border-radius: 6px;
         flex: 1;
+      }
+      #bars button::before {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
         height: var(--h);
-        transition: height 0.38s;
+        background: radial-gradient(
+            circle,
+            var(--dots) 2.2px,
+            transparent 2.7px
+          )
+          center bottom / 33.3333% 7px;
+        transition: height 0.28s;
       }
       #bars .blue {
-        background: #3b77ff;
+        --dots: #2964ee;
       }
       #bars button:is(:hover, :focus) {
-        background: #161719;
+        --dots: #161719;
       }
       #bars span {
         position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
         top: calc(100% + 7px);
         font-size: 11px;
         color: #666a77;
@@ -805,9 +848,9 @@
         aspect-ratio: 1;
         background: #f1f2f6;
         border: none;
-        border-radius: 5px;
+        border-radius: 50%;
       }
-      #map button:hover {
+      #map button:is(:hover, :focus-visible) {
         outline: 2px solid #182444;
       }
       #wind {
@@ -915,6 +958,9 @@
         }
         #bars {
           gap: 3px;
+        }
+        #bars button::before {
+          background-size: 100% 7px;
         }
         #bars span {
           font-size: 9px;
@@ -1027,6 +1073,7 @@
           height: clamp(166px, min(61vw, 31svh), 328px);
           aspect-ratio: auto;
         }
+        #stage[data-kind="nights"] #visual,
         #stage[data-kind="hour"] #visual,
         #stage[data-kind="ranking"] #visual {
           height: clamp(222px, 33svh, 335px);
@@ -1333,7 +1380,7 @@
         </div>
         <p class="muted" id="sources"></p>
         <div id="metrics">
-          <div><b id="nights"></b><span>Late nights</span></div>
+          <div><b id="nights"></b><span id="nightShare">Late nights</span></div>
           <div><b id="total"></b><span>Late prompts</span></div>
           <div><b id="streak"></b><span>Nights in a row</span></div>
         </div>
@@ -1353,7 +1400,7 @@
           <p class="muted" id="range"></p>
           <div id="map"></div>
           <small
-            >Blue marks late activity. Gray marks earlier use only. Pale squares
+            >Blue marks late activity. Gray marks earlier use only. Pale dots
             have no records.</small
           >
           <p id="start" class="muted"></p>
@@ -1666,6 +1713,7 @@
       const logoFiles = __LOGOS__;
       /* illustrations.js */
       /* logos.js */
+      /* charts.js */
       /* stories.js */
       function providers() {
         let items = data.rows.filter(
@@ -1704,6 +1752,10 @@
           "–06:00  ·  " +
           data.zone;
         $("nights").textContent = f.night;
+        $("nightShare").textContent =
+          "Late nights · " +
+          Math.round((100 * f.night) / dates.length) +
+          "% of active dates";
         $("total").textContent = n(f.late);
         $("streak").textContent = f.best;
         $("peak").textContent =
@@ -1716,7 +1768,9 @@
             sp = document.createElement("span");
           b.style.setProperty(
             "--h",
-            Math.max(2, (100 * f.bins[i]) / Math.max(...f.bins)) + "%",
+            (f.bins[i]
+              ? Math.max(4.5, (100 * f.bins[i]) / Math.max(...f.bins))
+              : 0) + "%",
           );
           if ((i < 6 ? i + 24 : i) >= h) b.className = "blue";
           b.title = clock(i) + " · " + quantity(f.bins[i], "prompt");
@@ -1737,7 +1791,7 @@
           pretty(dates[0]) +
           " – " +
           pretty(dates.at(-1)) +
-          " · Each square is one date.";
+          " · Each dot is one date.";
         let best = -1;
         for (let d = dates[0]; d <= dates.at(-1); d = nextDay(d)) {
           let b = document.createElement("button"),

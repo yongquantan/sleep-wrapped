@@ -48,14 +48,24 @@ const Reel = (() => {
     const first = selected.length === 2 ? selected[0] : null;
     const second = selected.at(-1) || null;
     const showRank = !!labels && selected.length > 0 && full.rank.length > 1;
+    // With two stories and a ranking, fit three charts between the jokes.
+    // With one or no stories the opening already covers the busiest hour.
+    const threeCharts = !!first && showRank;
     // An award belongs to its evidence. Never retain it when that story is cut.
     const callback = picks.includes(0) ? award : null;
     const chapters = [
       [0, first?.title || "My year with AI"],
       [first ? 5.5 : 4, first ? "First quote" : "Busiest hour"],
       [8, "Late nights"],
-      [11, showRank ? "Top tools" : first ? "Busiest hour" : "My rhythm"],
-      [14, second?.title || "My calendar"],
+      ...(threeCharts
+        ? [
+            [10.5, "Busiest hour"],
+            [12.5, "Top tools"],
+          ]
+        : [
+            [11, showRank ? "Top tools" : first ? "Busiest hour" : "My rhythm"],
+          ]),
+      [threeCharts ? 15 : 14, second?.title || "My calendar"],
       [
         20,
         second ? "Last quote" : full.night ? "Longest streak" : "Busiest day",
@@ -71,6 +81,7 @@ const Reel = (() => {
       first,
       second,
       showRank,
+      threeCharts,
       topTools: showLogos ? ToolMarks.top(full.rank) : [],
       callback,
       chapters,
@@ -115,7 +126,15 @@ const Reel = (() => {
     return rows;
   }
   function renderer(movie) {
-    const { width: W, height: H, first, second, showRank, callback } = movie;
+    const {
+      width: W,
+      height: H,
+      first,
+      second,
+      showRank,
+      threeCharts,
+      callback,
+    } = movie;
     const wide = W > H,
       tall = H > 1500,
       X = W / 2,
@@ -485,11 +504,19 @@ const Reel = (() => {
     }
     function peak(t) {
       light(hourly, t);
+      const accent = theme(hourly)[0];
       chart(artX, wide ? 570 : tall ? 654 : 475, wide ? 887 : 895, () =>
-        barsArt(c, t + 0.09, full, full.peak, true, true),
+        barsArt(
+          c,
+          (threeCharts ? t * 1.55 : t) + 0.09,
+          full,
+          full.peak,
+          true,
+          true,
+        ),
       );
       const cy = wide ? 542 : tall ? 1233 : 945;
-      move(t, -0.06, () => text(hourly.label, tx, cy - 115, 51, gold, 540));
+      move(t, -0.06, () => text(hourly.label, tx, cy - 115, 51, accent, 540));
       move(t, 0.06, () =>
         text(
           full.peak === 0 ? "Midnight" : hourLabel(full.peak),
@@ -506,33 +533,64 @@ const Reel = (() => {
           tx,
           cy + 160,
           60,
-          gold,
+          accent,
           550,
           align,
           tw,
           -0.022,
         ),
       );
-      mark();
+      mark(white, accent);
     }
     function nights(t) {
       light(tally, t);
       mark(white, theme(tally)[0]);
       const tools = movie.topTools;
       const row = tools.length > 0;
-      const y = wide ? artY : tall ? (row ? 550 : 614) : row ? 397 : 470;
-      const diameter = wide ? 888 : tall ? (row ? 810 : 918) : row ? 625 : 777;
-      chart(artX, y, diameter, () => dial(c, full, t + 0.1, false, t / 1.25));
+      const accent = theme(tally)[0];
+      const y = wide ? artY : tall ? (row ? 938 : 1040) : row ? 676 : 746;
+      const width = wide ? 897 : tall ? 948 : 929;
+      // Each light is an evening in the selected year. The sweep is purely
+      // visual: the headline always gives the exact final count.
+      chart(artX, y, width, () =>
+        nightGrid(c, full, t, { compact: true, reveal: t / 1.12 }),
+      );
+      const cy = wide ? 358 : tall ? 444 : 266;
+      move(t, -0.12, () =>
+        text(
+          quantity(full.night, "late night"),
+          tx,
+          cy,
+          wide ? 128 : tall ? 147 : 139,
+          white,
+          720,
+        ),
+      );
+      move(t, 0.06, () =>
+        paragraph(
+          yearFact(full.night),
+          tx,
+          cy + (tall ? 113 : 91),
+          tw,
+          tall ? 175 : 148,
+          wide ? 93 : tall ? 106 : 91,
+          accent,
+          1,
+          "serif",
+        ),
+      );
       // The five most-used late tools step in on the half-beats.
-      const side = wide ? 134 : tall ? 144 : 117;
+      const side = wide ? 128 : tall ? 144 : 119;
       tools.forEach((tool, i) => {
-        const age = t - 0.28 - i * 0.125;
+        const age = t - 0.5 - i * 0.125;
         if (age < 0) return;
         const center = i - (tools.length - 1) / 2;
         const phase = pop(age / 0.55);
-        const x = (wide ? tx + tw / 2 : X) + center * side * 1.14;
+        const x = wide
+          ? tx + side * (0.6 + i * 1.16)
+          : X + center * side * 1.16;
         const y =
-          (wide ? 256 : tall ? 1006 : 741) +
+          (wide ? 668 : tall ? 1372 : 1066) +
           center * center * 4 +
           side * 0.39 * (1 - phase);
         c.save();
@@ -549,30 +607,25 @@ const Reel = (() => {
         );
         c.restore();
       });
-      const cy = wide ? Y + 1 : tall ? (row ? 1306 : 1256) : row ? 1018 : 1000,
-        accent = theme(tally)[0];
-      move(t, -0.07, () => text(n(full.night), tx, cy, 211, white, 750));
-      move(t, 0.08, () =>
-        paragraph(
-          full.night === 1 ? "late night" : "late nights",
-          tx,
-          cy + 92,
-          tw,
-          147,
-          127,
-          accent,
-          1,
-          "serif",
-        ),
-      );
+      const foot = wide
+        ? row
+          ? 858
+          : 725
+        : tall
+          ? row
+            ? 1586
+            : 1520
+          : row
+            ? 1233
+            : 1134;
       move(t, 0.18, () =>
         paragraph(
           quantity(full.late, "prompt") + " from midnight to 6 am",
           tx,
-          cy + 231,
+          foot,
           tw,
-          125,
-          50,
+          132,
+          wide ? 51 : 52,
           ivory,
           1,
           "body",
@@ -600,7 +653,7 @@ const Reel = (() => {
           "serif",
         ),
       );
-      const position = clamp((t - 0.14) / 1.94) * raceEnd;
+      const position = clamp((t - 0.08) / (threeCharts ? 1.2 : 2)) * raceEnd;
       chart(wide ? artX : X, y, sz, () => standings(c, position, t + 0.44));
       mark(white, lilac);
     }
@@ -837,13 +890,16 @@ const Reel = (() => {
         if (first) moment(first, t, false);
         else if (t < 4) intro(t);
         else peak(t - 4);
-      } else if (t < 11) nights(t - 8);
-      else if (t < 14) {
-        if (showRank) leaderboard(t - 11);
+      } else if (t < (threeCharts ? 10.5 : 11)) nights(t - 8);
+      else if (threeCharts && t < 12.5) peak(t - 10.5);
+      else if (t < (threeCharts ? 15 : 14)) {
+        if (showRank) leaderboard(t - (threeCharts ? 12.5 : 11));
         else if (first) peak(t - 11);
         else rhythm(t - 11);
       } else if (t < 24) {
-        if (second) moment(second, t - 14, true);
+        // Compress only the lead-in. Both versions open the lid at 20 s.
+        if (second)
+          moment(second, threeCharts && t < 20 ? (t - 15) * 1.2 : t - 14, true);
         else streak(t - 14);
       } else finaleScene(t - 24);
       c.restore();

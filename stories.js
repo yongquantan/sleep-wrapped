@@ -1,6 +1,5 @@
 // Derive every beat from the same evening-date rows used by Activity.
 const quantity = (v, s, p = s + "s") => n(v) + " " + (v === 1 ? s : p);
-const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const hourLabel = (h) => (h % 12 || 12) + (h < 12 ? " am" : " pm");
 const hourCount = (h) => quantity(full.bins[h], "prompt");
 const order = (map) => [...map].sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -42,11 +41,10 @@ const tally = {
   label: "After midnight",
   title: quantity(full.night, "late night") + ".",
   body:
+    (full.night * 2 >= yearLength ? yearFact(full.night) + " " : "") +
     "You sent " +
     quantity(full.late, "prompt") +
-    " between midnight and 6 am. You used AI on " +
-    quantity(full.days.size, "date") +
-    " in all.",
+    " between midnight and 6 am.",
   point: full.best
     ? "Longest streak  ·  " + quantity(full.best, "night")
     : "All quiet after midnight.",
@@ -169,161 +167,6 @@ function optionsFor(target, total) {
       if (v >= 0 && v <= total && picks.size < 3) picks.add(v);
   return [...picks].sort((a, b) => a - b);
 }
-const dateDots = months.flatMap((m, month) => {
-  const len = new Date(Date.UTC(data.year, month + 1, 0)).getUTCDate();
-  return Array.from({ length: len }, (_, day) => ({
-    key: data.year + "-" + pad(month + 1) + "-" + pad(day + 1),
-    month,
-    day,
-    phase: (month + (day + 1) / len) / 12,
-  }));
-});
-function dial(c, stats, t, hidden = false, reveal = 1) {
-  local(c, 480, 420, 0, 1, () => {
-    let progress = ease(t / 1.34),
-      answer = ease(reveal);
-    oval(c, 0, 0, 207, 207, "#061f2555", 2, "#adfff142");
-    for (let i = 0; i < 12; i++) {
-      let a = (i * TAU) / 12;
-      lettering(
-        c,
-        months[i],
-        382 * Math.sin(a),
-        -382 * Math.cos(a) + 9,
-        26,
-        "#c4e5e2",
-        500,
-        -0.015,
-      );
-    }
-    for (const { key, month, day, phase } of dateDots) {
-      let item = stats.days.get(key),
-        late = !!item?.late,
-        col = day % 5,
-        row = Math.floor(day / 5);
-      let a =
-        TAU * (month / 12 + (col - 2) / 74) +
-        (1 - progress) * (-0.8 - 0.4 * phase);
-      let r =
-        (236 + row * 18.6) * (1 - 0.38 * (1 - progress)) +
-        (hidden ? Math.sin(phase * TAU * 3 - t * 2) * 5 : 0);
-      let w = smooth((answer - phase * 0.87) * 8);
-      let glow = !hidden && late ? w : 0;
-      let active = hidden ? "#84f0d969" : item ? "#ccede55e" : "#b7d7db25";
-      dot(
-        c,
-        r * Math.sin(a),
-        -r * Math.cos(a),
-        5.8 + glow * 1.85,
-        glow > 0.05 ? "#8af9db" : active,
-      );
-      if (hidden && Math.abs(frac(t * 0.28) - phase) < 0.018)
-        dot(c, r * Math.sin(a), -r * Math.cos(a), 7.2, ivory);
-    }
-    local(
-      c,
-      0,
-      0,
-      hidden ? 0.06 * Math.sin(t * 2) : 0,
-      hidden ? 0.985 + 0.035 * Math.cos(t * 2) : 1,
-      () => {
-        lettering(
-          c,
-          hidden
-            ? "?"
-            : n(
-                Math.round(
-                  (100 * stats.night * answer) / Math.max(1, stats.days.size),
-                ),
-              ) + "%",
-          0,
-          42,
-          hidden ? 204 : 129,
-          "#edfff6",
-          700,
-          -0.069,
-        );
-        lettering(
-          c,
-          hidden ? "LATE NIGHTS" : "OF ACTIVE DATES",
-          0,
-          102,
-          hidden ? 24 : 21,
-          "#92f7e1",
-          600,
-          0.11,
-        );
-      },
-    );
-  });
-}
-function barsArt(c, t, stats, selected, range = false, compact = false) {
-  const max = Math.max(...stats.bins, 1),
-    bw = 36,
-    offset = 66,
-    peak = stats.peak;
-  const marker = offset + bw * selected;
-  let k = ease(t / 1.1);
-  const height = (i) => 12 + (371 * stats.bins[i]) / max;
-  if (compact) {
-    lettering(c, "PROMPTS BY HOUR", 480, 103, 32, "#ffdf92", 600, 0.08);
-  } else {
-    lettering(
-      c,
-      hourLabel(selected),
-      48,
-      104,
-      82,
-      ivory,
-      700,
-      -0.055,
-      "left",
-      375,
-    );
-    lettering(
-      c,
-      quantity(stats.bins[selected], "prompt"),
-      910,
-      102,
-      44,
-      "#ffdf92",
-      500,
-      -0.025,
-      "right",
-      449,
-    );
-  }
-  for (let j = 0; j < 4; j++) rect(c, 47, 584 - 128 * j, 864, 2, 1, "#fff2");
-  for (let i of hours) {
-    let ratio = pop((t - 0.014 * i) / 0.92),
-      x = offset + bw * i,
-      h = height(i) * ratio;
-    let color =
-      i === selected
-        ? ivory
-        : i === peak
-          ? "#ffde7a"
-          : i < 6
-            ? "#ff9960"
-            : "#ffe5c975";
-    for (let y = 0; y < h; y += 17) {
-      let radius = Math.min(1, (h - y) / 13);
-      rect(c, x - 13, 584 - y, 26, 12 * radius, 6, color);
-    }
-    if (i % 3 === 0)
-      lettering(c, pad(i), x, 655, 29, i === selected ? ivory : "#e6d6cd", 500);
-  }
-  if (k > 0.15)
-    sparkle(
-      c,
-      marker,
-      562 - height(selected) * pop((t - 0.014 * selected) / 0.92) - 12,
-      23 * k,
-      "#ffdc72",
-      t * 0.6,
-    );
-  if (!range) lettering(c, "Prompts by hour", 480, 772, 30, "#ffe8c6", 500, 0);
-}
 const raceColors = [
   "#bda7ff",
   "#93f5dd",
@@ -370,7 +213,6 @@ function standings(c, position, t = 4) {
     .sort((x, y) => x.v - y.v);
   for (const { app, v, from, to } of ordered) {
     const i = mix(from, to, f),
-      height = 17,
       y = y0 + rowGap * i;
     if (i > 4.99 || !v) continue;
     const color = raceColor(app),
@@ -398,16 +240,7 @@ function standings(c, position, t = 4) {
       withMark ? 506 : 590,
     );
     lettering(c, n(v), 915, y, 42, color, 600, -0.04, "right", 195);
-    rect(c, 44, y + 25, 870, height, 9, "#ffffff19");
-    rect(
-      c,
-      44,
-      y + 25,
-      Math.max(6, ((870 * v) / Math.max(best, 1)) * gain),
-      height,
-      9,
-      color,
-    );
+    rankingDots(c, y + 36, (v / Math.max(best, 1)) * gain, color);
     c.restore();
   }
 }
@@ -416,7 +249,8 @@ function sky(c, w, h, s, phase = 0, portrait = false) {
   const [accent, glow, shine] = theme(s);
   c.save();
   c.scale(w, h);
-  c.fillStyle = "#0e0e18";
+  const isChart = ["guess", "nights", "hour", "ranking"].includes(s.kind);
+  c.fillStyle = isChart ? "#08090e" : "#0e0e18";
   c.fillRect(0, 0, 1, 1);
   function light(x, y, rx, ry, a, b) {
     c.save();
@@ -429,6 +263,20 @@ function sky(c, w, h, s, phase = 0, portrait = false) {
     c.fillStyle = g;
     c.fillRect(-1, -1, 2, 2);
     c.restore();
+  }
+  if (isChart) {
+    // Keep the plotting surface dark. The coloured light sits under the text.
+    light(
+      portrait ? 0.5 : 0.21,
+      portrait ? 0.77 : 0.5,
+      0.64,
+      portrait ? 0.5 : 0.81,
+      glow + "73",
+      glow + "36",
+    );
+    light(0.99, 0.05, 0.64, 0.71, shine + "14", shine + "06");
+    c.restore();
+    return;
   }
   let x = portrait ? 0.59 : 0.82,
     y = portrait ? 0.24 : 0.55;
@@ -487,7 +335,8 @@ let elapsed = 0,
   raceTime = 0,
   racePos = 0,
   racing = false,
-  chosen = full.peak;
+  chosen = full.peak,
+  chosenMonth = -1;
 let pointer = [0, 0],
   tilt = [0, 0],
   loopReady = false,
@@ -501,7 +350,11 @@ function renderArt(c, s, t, options = {}) {
   if (s.kind === "story")
     illustrate(c, s, t, { ...options, revealMark: s.revealMark, revealAge: t });
   if (s.kind === "guess" || s.kind === "nights")
-    dial(c, stats, t, s.kind === "guess", options.reveal ?? 1);
+    nightGrid(c, stats, t, {
+      hidden: s.kind === "guess",
+      reveal: options.reveal,
+      month: options.month,
+    });
   if (s.kind === "hour")
     barsArt(c, t, stats, options.hour ?? stats.peak, !!options.range);
   if (s.kind === "ranking") standings(c, options.position ?? raceEnd, t);
@@ -585,7 +438,7 @@ function render() {
     );
     ctx.restore();
   }
-  if (arriving) {
+  if (arriving && (s.kind === "story" || s.kind === "finale")) {
     for (let i = 0; i < 72; i++) {
       const a = i * 2.4 + f * 0.6,
         r = 65 + noise(i) * 375;
@@ -606,18 +459,19 @@ function render() {
   for (let i = 0; i < 2; i++) tilt[i] += (pointer[i] - tilt[i]) * 0.18;
   const dx = interactive && !paused ? tilt[0] * 18 : 0,
     dy = interactive && !paused ? tilt[1] * 10 : 0;
-  const enter = arriving ? pop(transition / 0.92) : 1;
+  const enter = arriving ? (interactive ? pop(transition / 0.92) : f) : 1;
   ctx.globalAlpha *= smooth(transition / 0.32);
   local(
     ctx,
     480 + dx + 68 * (1 - f),
     420 + dy + 24 * (1 - f),
     interactive ? (1 - f) * 0.2 : 0,
-    0.67 + 0.33 * enter,
+    interactive ? 0.67 + 0.33 * enter : 0.95 + 0.05 * enter,
     () => {
       ctx.translate(-480, -420);
       renderArt(ctx, s, t, {
         hour: chosen,
+        month: chosenMonth,
         position: racePos,
         range: true,
         reveal: answerTime < 0 || paused ? 1 : (elapsed - answerTime) / 1.36,
@@ -792,6 +646,16 @@ function reveal(value) {
 function readout() {
   const s = slides[at],
     isRace = s.kind === "ranking";
+  if (s.kind === "nights") {
+    const i = chosenMonth;
+    const label = i < 0 ? "All year" : months[i];
+    const summary = label + " · " + nightReading(full, i);
+    $("current").textContent = label;
+    $("scrub").value = i + 1;
+    $("scrub").setAttribute("aria-valuetext", summary);
+    $("artText").textContent = summary;
+    return;
+  }
   if (!isRace && s.kind !== "hour") return;
   const ix = isRace ? Math.round(racePos) : chosen;
   const current = isRace ? series[ix] : null;
@@ -852,7 +716,8 @@ function draw(i, answer = false) {
   const s = slides[at],
     stage = $("stage"),
     isRace = s.kind === "ranking",
-    isHour = s.kind === "hour";
+    isHour = s.kind === "hour",
+    isYear = s.kind === "nights";
   elapsed = 0;
   transition = paused || answer ? 1 : 0;
   answerTime = answer ? 0 : -1;
@@ -875,17 +740,22 @@ function draw(i, answer = false) {
   $("artText").textContent = "";
   delete $("current").dataset.stamp;
   storyCopy(s);
-  $("details").hidden = !((isRace && raceEnd > 0) || isHour);
+  $("details").hidden = !((isRace && raceEnd > 0) || isHour || isYear);
   $("scrub").setAttribute(
     "aria-label",
-    isRace ? "Month of cumulative tool ranking" : "Inspect hour",
+    isRace
+      ? "Month of cumulative tool ranking"
+      : isYear
+        ? "Inspect late nights by month"
+        : "Inspect hour",
   );
-  $("scrub").max = isRace ? Math.max(raceEnd, 0) : 23;
+  $("scrub").max = isRace ? Math.max(raceEnd, 0) : isYear ? 12 : 23;
   $("race").hidden = !isRace;
   racing = !!(isRace && raceEnd > 0 && !paused);
   raceTime = 0;
   racePos = racing ? 0 : Math.max(raceEnd, 0);
   chosen = full.peak;
+  chosenMonth = -1;
   readout();
   for (const [k, b] of [...$("segments").children].entries()) {
     b.className = k < at ? "past" : k === at ? "active" : "";
@@ -947,7 +817,8 @@ $("race").onclick = () => {
 $("scrub").oninput = () => {
   stop();
   if (slides[at].kind === "ranking") return seekMonth(Number($("scrub").value));
-  chosen = Number($("scrub").value);
+  if (slides[at].kind === "nights") chosenMonth = Number($("scrub").value) - 1;
+  else chosen = Number($("scrub").value);
   readout();
   render();
 };
@@ -969,25 +840,37 @@ reduced.onchange = (e) => motion(e.matches);
 motion(paused);
 loopReady = true;
 setPlay();
+function inspectChart(e) {
+  const s = slides[at];
+  if (s.kind !== "hour" && s.kind !== "nights") return;
+  // Mirror object-fit: contain, including the letterboxing on narrow screens.
+  const b = surface.getBoundingClientRect();
+  const scale = Math.min(b.width / 960, b.height / 840);
+  if (s.kind === "hour") {
+    const x = (e.clientX - b.left - b.width / 2) / scale + 480;
+    chosen = clamp(Math.round((x - hourX) / hourStep), 0, 23);
+  } else {
+    const y = (e.clientY - b.top - b.height / 2) / scale + 420;
+    const row = Math.round((y - calendarY) / monthStep);
+    chosenMonth = row >= 0 && row < 12 ? row : -1;
+  }
+  readout();
+  render();
+}
 surface.onpointermove = (e) => {
   const bounds = surface.getBoundingClientRect();
   pointer = [
     ((e.clientX - bounds.left) / bounds.width) * 2 - 1,
     ((e.clientY - bounds.top) / bounds.height) * 2 - 1,
   ];
-  if (slides[at].kind === "hour" && e.pointerType === "mouse") {
-    const w = Math.min(bounds.width, (bounds.height * 8) / 7);
-    const x = ((e.clientX - bounds.left - 0.5 * (bounds.width - w)) * 960) / w;
-    chosen = clamp(Math.round((x - 66) / 36), 0, 23);
-    readout();
-    render();
-  }
+  if (e.pointerType === "mouse") inspectChart(e);
 };
 surface.onpointerleave = () => (pointer = [0, 0]);
-surface.onclick = () => {
+surface.onclick = (e) => {
   const s = slides[at];
   if (s.kind === "finale") $("headSave").click();
   else if (s.kind === "story" && !paused) go(at);
+  else inspectChart(e);
 };
 $("dismiss").onclick = () => {
   $("proofBox").hidden = true;

@@ -295,6 +295,7 @@ def build_html(data):
         "studio.css",
         "illustrations.js",
         "logos.js",
+        "charts.js",
         "stories.js",
         "posters.js",
         "film.js",

@@ -212,7 +212,7 @@ async function test(browser) {
       c.canvas.width = film.width;
       c.canvas.height = film.height;
       drawn.length = 0;
-      for (const t of [0.9, 2.6, 4.6, 6.6, 9.7, 13.8, 15, 17, 21, 26])
+      for (const t of [0.9, 2.6, 4.6, 6.6, 9.7, 11.7, 13.8, 15, 17, 21, 26])
         film.paint(c, t);
       return drawn.join(" ").replace(/\s+/g, " ");
     }
@@ -229,6 +229,10 @@ async function test(browser) {
     /I'm going to bed.*What if we just remove the button/,
   );
   assert.match(draws.main, /Turn goodnight into a group project/);
+  assert.match(
+    draws.main,
+    /158 late nights.*43.3% of the year.*Busiest hour.*My top tools.*What if we just remove/,
+  );
   assert.match(
     draws.swapped,
     /What if we just remove the button.*I'm going to bed/,

@@ -37,8 +37,63 @@ async function test(browser) {
     .getByRole("button", { name: "Guess " + nights + " nights", exact: true })
     .click();
   assert.equal(await p.innerText("h1"), nights + " late nights.");
-  await p.getByRole("button", { name: /Story .+, Who took the lead/ }).click();
   const slider = p.locator("#scrub");
+  assert.match(
+    await slider.getAttribute("aria-valuetext"),
+    new RegExp(nights + " of 365 nights"),
+  );
+  // Count the bright marks on the visible chart, independent of the headline.
+  const painted = await p.evaluate(() => {
+    const c = $("art");
+    const { data: rgba } = c
+      .getContext("2d")
+      .getImageData(0, 0, c.width, c.height);
+    const result = [];
+    for (let month = 0; month < 12; month++) {
+      for (let day = 0; day < 31; day++) {
+        const x = Math.round(((110 + 26.6 * day) * c.width) / 960);
+        const y = Math.round(((184 + 40 * month) * c.height) / 840);
+        if (rgba[4 * (y * c.width + x) + 1] > 205)
+          result.push([month + 1, day + 1]);
+      }
+    }
+    return result;
+  });
+  assert.deepEqual(
+    painted,
+    [...new Set(late.map(([d]) => d))]
+      .sort()
+      .map((d) => d.split("-").slice(1).map(Number)),
+  );
+  for (const month of [2, 6, 11, 12]) {
+    const count = new Set(
+      late.filter(([date]) => +date.slice(5, 7) === month).map(([d]) => d),
+    ).size;
+    const total = new Date(Date.UTC(2026, month, 0)).getUTCDate();
+    await slider.fill(String(month));
+    assert(
+      (await slider.getAttribute("aria-valuetext")).endsWith(
+        count + " of " + total + " nights",
+      ),
+    );
+  }
+  await p
+    .getByRole("button", {
+      name: /Story .+, (Busiest hour|Midnight|\d+ [ap]m\.)/,
+    })
+    .click();
+  for (const hour of [0, 6, 15, 23]) {
+    await slider.fill(String(hour));
+    const prompts = report.rows.reduce(
+      (sum, [, h, , , v]) => sum + (h === hour ? v : 0),
+      0,
+    );
+    assert.match(
+      await slider.getAttribute("aria-valuetext"),
+      new RegExp(" · " + prompts + " prompts?$"),
+    );
+  }
+  await p.getByRole("button", { name: /Story .+, Who took the lead/ }).click();
   // Verify all month-end values independently, including the ranking order.
   for (let month = 12; month >= 1; month--) {
     await slider.fill(String(month - 1));

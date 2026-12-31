@@ -21,8 +21,8 @@ const tones = {
   chat: ["#ffadd3", "#652351", "#fa72ae"],
   bulb: ["#ffe182", "#61391c", "#ff914a"],
   hourglass: ["#c8b2ff", "#532286", "#a16cfc"],
-  nights: ["#92f7e1", "#07544f", "#1eb59e"],
-  hour: ["#ffdc72", "#69361f", "#fa8547"],
+  nights: ["#7df5d9", "#0c4b46", "#1eb59e"],
+  hour: ["#a69aff", "#33276f", "#7967ff"],
   ranking: ["#c7b4ff", "#352768", "#9870fd"],
   finale: ["#ffe393", "#592456", "#db6287"],
 };
