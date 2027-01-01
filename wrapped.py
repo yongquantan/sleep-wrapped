@@ -24,6 +24,7 @@ from moments import demo_picks, record, review, verify
 from vendor.recall import parse_iso_timestamp
 
 HERE = Path(__file__).resolve().parent
+SOUNDTRACK = HERE / "soundtrack.m4a"
 DEMO = [
     ("Claude Code", "Unknown"),
     ("Codex", "Unknown"),
@@ -305,9 +306,8 @@ def build_html(data):
         page = page.replace(
             f"/* {asset} */", (HERE / asset).read_text(encoding="utf-8")
         )
-    track = HERE / video.soundtrack(data["rows"])
     try:
-        score = base64.b64encode(track.read_bytes()).decode("ascii")
+        score = base64.b64encode(SOUNDTRACK.read_bytes()).decode("ascii")
     except FileNotFoundError:
         # Some agents can retrieve source files but skip binary assets.
         print("No bundled soundtrack found. The recap and video will be silent.", file=sys.stderr)

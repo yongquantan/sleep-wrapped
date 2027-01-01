@@ -129,37 +129,21 @@ class Video(unittest.TestCase):
         self.assertEqual(self.options()["fps"], 30)
         self.assertEqual(self.options("--fps", "60")["fps"], 60)
 
-    def test_report_embeds_only_the_mix_for_its_distinct_late_nights(self):
-        tracks = {
-            name: base64.b64encode((HERE / name).read_bytes()).decode()
-            for name in (
-                "soundtrack-calm.m4a",
-                "soundtrack-sparse.m4a",
-                "soundtrack.m4a",
-            )
-        }
-        for count, expected in (
-            (0, "soundtrack-calm.m4a"),
-            (1, "soundtrack-calm.m4a"),
-            (2, "soundtrack-sparse.m4a"),
-            (19, "soundtrack-sparse.m4a"),
-            (20, "soundtrack.m4a"),
-        ):
+    def test_same_soundtrack_for_every_calendar(self):
+        score = base64.b64encode((HERE / "soundtrack.m4a").read_bytes()).decode()
+        for count in (0, 1, 2, 19, 20, 120):
             with self.subTest(count=count):
                 rows = [["2026-01-31", 6, "Example", "Unknown", 80]]
-                for i in range(1, count + 1):
-                    for hour in (0, 5):
-                        rows.append([f"2026-01-{i:02}", hour, "Example", "Unknown", 25])
+                for i in range(count):
+                    day = f"2026-{1 + i // 28:02}-{1 + i % 28:02}"
+                    rows.append([day, 1, "Example", "Unknown", 25])
                 page = build_html({**self.data, "rows": rows, "moments": []})
-                self.assertEqual(
-                    [name for name, audio in tracks.items() if audio in page],
-                    [expected],
-                )
+                self.assertIn(f'const filmScore = "{score}";', page)
 
     def test_source_only_copy_still_makes_a_report(self):
-        missing = str(self.root / "missing.m4a")
+        missing = self.root / "missing.m4a"
         warning = StringIO()
-        with patch.object(video, "soundtrack", return_value=missing), redirect_stderr(warning):
+        with patch("wrapped.SOUNDTRACK", missing), redirect_stderr(warning):
             html = build_html(self.data)
         self.assertIn("silent", warning.getvalue())
         self.assertIn('const filmScore = "";', html)

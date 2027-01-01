@@ -70,17 +70,6 @@ def late_nights(rows):
     return len({day for day, hour, _, _, count in rows if hour < 6 and count})
 
 
-def soundtrack(rows):
-    # Only the opening differs. The first and last lights line up at 0
-    # and 3.5 seconds whenever the calendar has at least two late nights.
-    nights = late_nights(rows)
-    if nights < 2:
-        return "soundtrack-calm.m4a"
-    if nights < 20:
-        return "soundtrack-sparse.m4a"
-    return "soundtrack.m4a"
-
-
 def settings(args, data):
     count = len(data["moments"])
     saved = data.get("video", {})

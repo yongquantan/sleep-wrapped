@@ -31,7 +31,7 @@ Unzip and open `demo.html` in desktop Chrome or Edge. Choose **Make video** to t
 
 ## What's inside
 
-- **Make video** turns your numbers and up to two of your moments into a movie. Your late-night count appears on the first frame. The calendar lights up in date order to an [original score](soundtrack.m4a) with water drops that get faster as the year fills in. Both the music and effects were made with Sound. Each bright dot marks one night you prompted after midnight. Pick the order, watch the preview and save an MP4 with or without music.
+- **Make video** turns your numbers and up to two of your moments into a movie. Your late-night count appears on the first frame. The calendar lights up in date order to [Bounce](soundtrack.m4a), an original instrumental made with Sound. Each bright dot marks one night you prompted after midnight. Pick the order, watch the preview and save an MP4 with or without music.
 - **Stories** pair your words with a little animation. Guess how many nights you prompted after midnight, then watch one dot light up for each of those nights. Tap a month to see its count, slide through the hours and watch your top five tools change places.
 - **The last card** brings the strongest joke back as a personal award when your agent finds a good one. Preview any story and download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
@@ -58,7 +58,7 @@ Expand the preview to jump to the opening, numbers, reveal or final card. Then c
 - **Logos + labels** shows app icons, names, message times and the ranking when you have multiple late-night tools.
 - **Logos only** keeps the icons and skips the labels, message times and ranking. **Hidden** removes the icons too. Names and times in the actual words of a story or award remain in either mode.
 - **Stats only** removes stories, awards, app icons, names and individual message times from the video. The private HTML still contains its original stories.
-- **Music** controls both the instrumental and the drops. At 20 or more late nights the drops build to a quick run. For 2–19 nights they mark the first and last lights. With no late nights or just one, you get the original music alone. Each report embeds only its own mix.
+- **Music** is on by default for every recap. Switch it off for a silent preview and export, or use `--silent` on the command line.
 - The full checkout includes the original audio. If your agent retrieves only source files, you'll still get the recap and a silent video. Use a full checkout to include sound.
 - The editor exports the full-year story counts. Activity filters and the adjustable cutoff only affect the Activity tab.
 - Choose vertical 9:16 (1080 × 1920), feed 4:5 (1080 × 1350) or wide 16:9 (1920 × 1080). All three recompose the art and type for the frame.
