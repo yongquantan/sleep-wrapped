@@ -59,27 +59,65 @@ const mystery = [
   "0011000",
 ];
 
-function nightTimeline(count) {
-  // A short acceleration at each end makes the first few lights and the
-  // last beat distinct. Leave at least one frame per night while it fits.
-  const finish = 3.5;
-  const fps = count > finish * 30 + 1 ? 60 : 30;
-  const ramp = clamp(finish - (count - 1) / fps, 0, 0.4);
-  const lightAt = Array.from({ length: count }, (_, i) => {
-    if (count === 1) return 0;
-    const p = i / (count - 1);
-    const distance = Math.min(p, 1 - p) * (finish - ramp);
-    const fromEnd =
-      distance < ramp / 2
-        ? Math.sqrt(2 * ramp * distance)
-        : distance + ramp / 2;
-    const seconds = p < 0.5 ? fromEnd : finish - fromEnd;
-    // A mathematical frame boundary can round just past its sample time.
-    // Snap only those boundaries. Keep sub-frame timing for the glow.
-    const frame = Math.round(seconds * fps) / fps;
-    return Math.abs(seconds - frame) < 1e-9 ? frame : seconds;
+// Rows share a baseline, with a narrower cell for the numeral one.
+const dotFont =
+  `..#####.. ...###. ..#####.. ..#####.. ....###.. ######### ..#####.. ######### ..#####.. ..#####..
+.#######. ..####. .#######. .#######. ...####.. ######### .#######. ######### .#######. .#######.
+###...### .#####. ###...### ###...### ...####.. ###...... ###...### ......### ###...### ###...###
+###...### ######. ###...### ###...### ..#####.. ###...... ###...... ......### ###...### ###...###
+###...### ...###. ......### ......### .###.##.. #######.. ###...... .....###. ###...### ###...###
+###...### ...###. .....###. ...#####. .##..##.. ########. ########. .....###. .#######. .########
+###...### ...###. ....###.. ...#####. ###..##.. ......### ######### ....###.. ..#####.. ..#######
+###...### ...###. ...###... ......### ##...##.. ......### ###...### ....###.. .#######. ......###
+###...### ...###. ..###.... ......### ######### ......### ###...### ...###... ###...### ......###
+###...### ...###. .###..... ###...### ######### ###...### ###...### ...###... ###...### ###...###
+###...### ...###. ###...... ###...### .....##.. ###...### ###...### ..###.... ###...### ###...###
+.#######. .###### ######### .#######. .....##.. .#######. .#######. ..###.... .#######. .#######.
+..#####.. .###### ######### ..#####.. .....##.. ..#####.. ..#####.. .###..... ..#####.. ..#####..`
+    .split("\n")
+    .map((row) => row.split(" "));
+
+function dotNumber(count) {
+  const digits = [...String(count)];
+  const rows = dotFont.map((row) =>
+    digits.map((digit) => row[digit]).join("."),
+  );
+  const points = [];
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++)
+      if (row[x] === "#") points.push({ x, y });
   });
+  // A legible digit takes many dots even for a single night. Surplus
+  // strokes dissolve. On busier calendars several dates share a launch point.
+  const length = Math.max(count, points.length);
+  const dots = Array.from({ length }, (_, i) => ({
+    ...points[Math.floor((i * points.length) / length)],
+    night: null,
+  }));
+  for (let i = 0; i < count; i++)
+    dots[Math.floor((i * length) / count)].night = i;
+  return { width: rows[0].length, dots };
+}
+
+function nightTimeline(count) {
+  const fps = count > 106 ? 60 : 30;
+  const lightAt = Array.from(
+    { length: count },
+    (_, i) => 1.78 + 1.72 * (i / Math.max(1, count - 1)),
+  );
   return { fps, lightAt };
+}
+
+const compactStart = 82,
+  compactStep = 28;
+function nightPositions(stats) {
+  return calendar.flatMap((days, m) =>
+    days.flatMap((date, d) =>
+      stats.days.get(date)?.late
+        ? [[compactStart + d * compactStep, calendarY + m * monthStep]]
+        : [],
+    ),
+  );
 }
 
 function nightGrid(
@@ -90,8 +128,8 @@ function nightGrid(
 ) {
   const accent = tones.nights[0];
   const selected = month >= 0 && !hidden;
-  const start = compact ? 82 : 110;
-  const step = compact ? 28 : 26.6;
+  const start = compact ? compactStart : 110;
+  const step = compact ? compactStep : 26.6;
   const on = new Path2D(),
     off = new Path2D(),
     empty = new Path2D(),

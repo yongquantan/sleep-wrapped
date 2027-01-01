@@ -31,7 +31,7 @@ Unzip and open `demo.html` in desktop Chrome or Edge. Choose **Make video** to t
 
 ## What's inside
 
-- **Make video** turns your numbers and up to two of your moments into a movie. Your late-night count appears on the first frame. The calendar lights up in date order to [Bounce](soundtrack.m4a), an original instrumental made with Sound. Each bright dot marks one night you prompted after midnight. Pick the order, watch the preview and save an MP4 with or without music.
+- **Make video** turns your numbers and up to two of your moments into a movie. Glowing dots spell out your late-night count, then scatter across the calendar and land in date order to [Bounce](soundtrack.m4a), an original instrumental made with Sound. Each bright dot marks one night you prompted after midnight. Pick the order, watch the preview and save an MP4 with or without music.
 - **Stories** pair your words with a little animation. Guess how many nights you prompted after midnight, then watch one dot light up for each of those nights. Tap a month to see its count, slide through the hours and watch your top five tools change places.
 - **The last card** brings the strongest joke back as a personal award when your agent finds a good one. Preview any story and download a PNG or copy the image in supported browsers.
 - **Activity** shows your busiest hour, streaks, late nights and daily activity. Change tools, providers or the cutoff to see what changes. Save a summary without quotes.
@@ -74,7 +74,7 @@ python3 video.py demo.html --out ../no-apps.mp4 --hide-labels
 python3 video.py demo.html --out ../numbers.mp4 --stats-only --silent --format wide
 ```
 
-To generate both files in one pass, add `--video ../movie.mp4` to a `wrapped.py` command. The same options work in both commands. Use `--video-moments 2` for a solo story or `--video-moments 2,1` for a different order. Numbers start at 1. The opening fills in 3.5 seconds and holds for one more. Exports use 30 fps for up to 106 late nights and 60 fps above that. This gives up to 211 nights a separate frame each. With more nights, some dots light up together. Use `--fps 30` for a smaller file or `--fps 60` for smoother motion. The HTML remembers settings supplied at generation. Edits made in the browser last only while the tab stays open.
+To generate both files in one pass, add `--video ../movie.mp4` to a `wrapped.py` command. The same options work in both commands. Use `--video-moments 2` for a solo story or `--video-moments 2,1` for a different order. Numbers start at 1. The dots settle by 3.5 seconds and hold for one more. Exports use 30 fps for up to 106 late nights and 60 fps above that. On busy calendars several dots can land in the same frame. Use `--fps 30` for a smaller file or `--fps 60` for smoother motion. The HTML remembers settings supplied at generation. Edits made in the browser last only while the tab stays open.
 
 MP4 export needs a recent Chrome or Edge with H.264 encoding. The command opens a temporary browser profile on your machine, renders the animation and removes that profile. It never records your screen or microphone. No server, Node, FFmpeg or additional API key is required. If detection fails, set `SLEEP_WRAPPED_BROWSER` or pass `--browser` with the executable path. If a cloud agent cannot run a browser, take the HTML to a compatible computer and choose **Make video**. No need to move your history.
 

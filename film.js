@@ -14,6 +14,9 @@ const Reel = (() => {
   const duration = 28;
   const { fps, lightAt } = nightTimeline(full.night);
 
+  const number = dotNumber(full.night);
+  const positions = nightPositions(full);
+
   function plan({
     picks = [0, 1].slice(0, stories.length),
     format = "vertical",
@@ -542,6 +545,72 @@ const Reel = (() => {
       );
       mark(white, accent);
     }
+    function scatter(t, cy, width) {
+      const size = (wide ? 29 : 34.7) * Math.min(1, 27 / number.width);
+      const cx = wide ? 490 : X,
+        top = wide ? 350 : tall ? 657 : 414;
+      const scale = width / 960;
+      const bright = new Path2D(),
+        green = new Path2D(),
+        glow = new Path2D();
+      const vanish = smooth((t - 1.06) / 0.26);
+      number.dots.forEach(({ x: j, y: r, night }, i) => {
+        if (night === null ? vanish === 1 : t >= lightAt[night]) return;
+        const column = j - (number.width - 1) / 2;
+        const phase = j < 8 ? 0 : j < 18 ? 0.4 : 0.71;
+        const bounce = Math.sin(Math.PI * clamp((t - phase) / 0.33));
+        const pulse = clamp(1 - Math.abs(column + 13 - 34 * (t - 0.03)) / 3.5);
+        let x = cx + column * size,
+          y = top + (r - 6) * (wide ? 30 : tall ? 39 : 36) - 17 * bounce;
+        let radius = ((14.5 + 1.4 * bounce + pulse) * size) / 34.7;
+        if (night === null) radius *= 1 - vanish;
+        else {
+          const [px, py] = positions[night],
+            u = night / Math.max(1, full.night - 1);
+          const launch =
+            1.04 +
+            (wide ? 0.11 * u + 0.05 * noise(i) : 0.67 * u + 0.13 * noise(i));
+          const q = smooth((t - launch) / (lightAt[night] - launch)),
+            arc = Math.sin(q * Math.PI);
+          x =
+            mix(
+              x,
+              artX + (px - 480) * scale,
+              wide ? smooth((t - launch) / 0.67) : q,
+            ) +
+            arc * (117 * (noise(i + 19) - 0.5) + 85 * Math.sin(u * TAU));
+          y =
+            mix(y, cy + (py - 420) * scale, q) +
+            arc * (33 + 172 * noise(i + 392));
+          radius = mix(radius, 10.2 * scale, q) - arc * 3.7;
+          if (arc > 0.01) pixel(glow, x, y, radius + 2 * arc);
+        }
+        pixel(pulse > 0.65 ? bright : green, x, y, radius);
+      });
+      lightDots(c, glow, "#285f59", 12);
+      lightDots(c, green, tones.nights[0], 11);
+      lightDots(c, bright, "#efffff", 19);
+      fade(1 - vanish, () => {
+        const cx = wide ? artX : X,
+          baseline = (wide ? 457 : tall ? 1070 : 788) + 60 * vanish;
+        const str = full.night === 1 ? "night prompting" : "nights prompting";
+        text(
+          str,
+          cx,
+          baseline,
+          wide ? 101 : 114,
+          white,
+          730,
+          "center",
+          wide ? 856 : 956,
+          -0.055,
+        );
+        setFont(wide ? 113 : 126, "serif");
+        c.textAlign = "center";
+        c.fillStyle = tones.nights[0];
+        c.fillText("past midnight.", cx, baseline + 140, wide ? 826 : 920);
+      });
+    }
     function nights(t) {
       light(tally, t);
       mark(white, theme(tally)[0]);
@@ -550,36 +619,43 @@ const Reel = (() => {
       const accent = theme(tally)[0];
       const y = wide ? artY : tall ? (row ? 938 : 1040) : row ? 700 : 760;
       const width = wide ? 897 : 970;
-      chart(artX, y, width, () =>
-        nightGrid(c, full, t, { compact: true, lightAt }),
-      );
-      // The headline and premise must be legible even in a paused feed.
-      const cy = wide ? 377 : tall ? 430 : 278;
-      const max = wide ? 770 : tw;
-      text(
-        quantity(full.night, "night"),
-        tx,
-        cy,
-        wide ? 169 : 185,
-        white,
-        730,
-        align,
-        max,
-      );
-      const fact = full.night && t >= 2.5;
-      const by = cy + (tall ? 136 : 118);
-      const rise = fact ? 15 * (1 - pop((t - 2.5) / 0.38)) : 0;
-      setFont(fact ? 99 : 88, "serif");
-      c.textAlign = align;
-      c.fillStyle = accent;
-      c.fillText(
-        fact ? yearFact(full.night) : "prompting past midnight.",
-        tx,
-        by + rise,
-        max,
-      );
-      // The app icons are visible on the very first frame, then bounce
-      // in sequence as the first few dates light up.
+      const build = smooth((t - 1.32) / 0.46);
+      fade(build, () => {
+        chart(artX, y, width, () =>
+          nightGrid(c, full, t, { compact: true, lightAt }),
+        );
+      });
+      // In landscape the dots cross the headline on their way to the right.
+      const title = wide ? smooth((t - 1.73) / 0.32) : build;
+      fade(title, () => {
+        local(c, 0, -53 * (1 - title), 0, 1, () => {
+          const cy = wide ? 377 : tall ? 430 : 278;
+          const max = wide ? 770 : tw;
+          text(
+            quantity(full.night, "night"),
+            tx,
+            cy,
+            wide ? 169 : 185,
+            white,
+            730,
+            align,
+            max,
+          );
+          const fact = full.night && t >= 2.5;
+          const by = cy + (tall ? 136 : 118);
+          const rise = fact ? 15 * (1 - pop((t - 2.5) / 0.38)) : 0;
+          setFont(fact ? 99 : 88, "serif");
+          c.textAlign = align;
+          c.fillStyle = accent;
+          c.fillText(
+            fact ? yearFact(full.night) : "prompting past midnight.",
+            tx,
+            by + rise,
+            max,
+          );
+        });
+      });
+      if (t < 3.5) scatter(t, y, width);
       const side = wide ? 128 : tall ? 144 : 119;
       tools.forEach((tool, i) => {
         const age = Math.max(0, t - i * 0.125);

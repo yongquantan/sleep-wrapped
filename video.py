@@ -91,8 +91,7 @@ def settings(args, data):
             f"Choose one or two distinct story numbers. This recap has {count}."
         )
     shape = args.format or saved.get("format", "vertical")
-    # The first dot is on frame zero. The other dates have 3.5 seconds
-    # to light up in order, matching the editor's automatic rate in film.js.
+    # Match the editor's higher frame rate for dense calendars.
     fps = args.fps or saved.get("fps", 60 if late_nights(data["rows"]) > 106 else 30)
     if shape not in ("vertical", "feed", "wide") or fps not in (30, 60):
         raise ValueError("Unsupported video format or frame rate")

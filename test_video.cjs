@@ -136,24 +136,28 @@ async function test(browser) {
   assert.deepEqual(marks.stats, []);
   assert.deepEqual(marks.removed, ["pi"]);
   await p.evaluate(() => {
-    // Sample at the same times as the encoder. Some mathematically exact
-    // boundaries (notably 106 and 211 nights) can drift by a fraction of a frame.
     for (let count = 0; count <= 366; count++) {
-      const { fps, lightAt } = nightTimeline(count);
-      let lit = 0;
-      for (let i = 0; i <= 3.5 * fps; i++) {
-        const previous = lit;
-        while (lit < count && lightAt[lit] <= i / fps) lit++;
-        if (lit - previous > (count <= 211 ? 1 : 2))
-          throw Error("Lights skipped at " + count + " nights");
-        if (!i && count && lit !== 1) throw Error("First night missing");
-      }
-      if (lit !== count)
-        throw Error("Incomplete calendar for " + count + " nights");
+      const { dots, width } = dotNumber(count);
+      const { lightAt } = nightTimeline(count);
+      const arrivals = dots.filter((d) => d.night !== null);
+      if (
+        !dots.length ||
+        dots.some((d) => d.x < 0 || d.x >= width || d.y < 0 || d.y >= 13)
+      )
+        throw Error("Invalid dot numeral for " + count);
+      if (arrivals.length !== count || arrivals.some((d, i) => d.night !== i))
+        throw Error("Dates lost or duplicated at " + count);
+      if (
+        lightAt.length !== count ||
+        lightAt.some(
+          (t, i) => t < 1.78 || t > 3.5 || (i && t <= lightAt[i - 1]),
+        )
+      )
+        throw Error("Dates out of order at " + count);
     }
   });
-  // Read the rendered calendar at each video frame. A correct final count
-  // alone would miss skipped, duplicated or out-of-order lights.
+  // Read the calendar layer before dots in flight pass over it. Once the
+  // dots have landed, check the complete frame including all overlays.
   const opening = await p.evaluate(() => {
     const m = Reel.plan({ format: "feed" });
     const c = document
@@ -162,6 +166,17 @@ async function test(browser) {
     c.canvas.width = m.width / 3;
     c.canvas.height = m.height / 3;
     c.scale(1 / 3, 1 / 3);
+    const read = () =>
+      c.getImageData(0, 0, c.canvas.width, c.canvas.height).data;
+    m.paint(c, 0);
+    const start = read();
+    // Top strokes of the demo's 1, 5 and 8, and the gaps between them.
+    const lit = (x) =>
+      start[
+        4 * (66 * c.canvas.width + Math.floor((540 + (x - 13) * 34.7) / 3)) + 1
+      ] > 182;
+    if (![4, 10, 21].every(lit) || [7, 17].some(lit))
+      throw Error("Missing dot headline");
     const dates = calendar.flatMap((days, month) =>
       days.map((date, i) => {
         const x = Math.floor((540 + ((82 + i * 28 - 480) * 970) / 960) / 3);
@@ -174,24 +189,38 @@ async function test(browser) {
     const expected = [
       ...new Set(data.rows.filter(([, h]) => h < 6).map(([day]) => day)),
     ].sort();
-    const lights = new Set();
-    let finished;
-    for (let i = 0; i < 4.5 * m.fps; i++) {
-      m.paint(c, i / m.fps);
-      const pixels = c.getImageData(0, 0, c.canvas.width, c.canvas.height).data;
-      const before = lights.size;
-      for (const { date, green } of dates) {
-        if (pixels[green] > 182) {
-          if (!lights.has(date) && date !== expected[lights.size])
-            throw Error("Unexpected night " + date);
-          lights.add(date);
-        } else if (lights.has(date)) throw Error("Lost night " + date);
+    let finished,
+      layer,
+      previous = 0;
+    const original = nightGrid;
+    try {
+      nightGrid = (...args) => {
+        original(...args);
+        layer = read();
+      };
+      for (let frame = 0; frame < 4.5 * m.fps; frame++) {
+        const t = frame / m.fps;
+        layer = null;
+        m.paint(c, t);
+        const pixels = t >= 3.5 ? read() : layer;
+        if (!pixels) continue;
+        const actual = dates
+          .filter((d) => pixels[d.green] > 182)
+          .map((d) => d.date);
+        if (
+          actual.some((date, i) => date !== expected[i]) ||
+          actual.length < previous
+        )
+          throw Error("Wrong calendar at frame " + frame);
+        if (actual.length > previous + 2)
+          throw Error("Skipped dates at " + frame);
+        previous = actual.length;
+        if (previous === expected.length) finished ??= t;
       }
-      if (lights.size > before + 1 || !lights.size)
-        throw Error("Skipped a light at frame " + i);
-      if (lights.size === expected.length) finished ??= i / m.fps;
+    } finally {
+      nightGrid = original;
     }
-    return [m.fps, lights.size, finished];
+    return [m.fps, previous, finished];
   });
   assert.deepEqual(opening, [60, 158, 3.5]);
   await p.click("#makeVideo");
@@ -279,7 +308,7 @@ async function test(browser) {
       c.canvas.width = film.width;
       c.canvas.height = film.height;
       drawn.length = 0;
-      for (const t of [0, 2.6, 4.6, 6.6, 9.7, 11.7, 13.8, 15, 17, 21, 26])
+      for (const t of [0, 2, 2.6, 4.6, 6.6, 9.7, 11.7, 13.8, 15, 17, 21, 26])
         film.paint(c, t);
       return drawn.join(" ").replace(/\s+/g, " ");
     }
