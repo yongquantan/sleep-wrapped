@@ -90,6 +90,8 @@ The [37-logo library](vendor/logos/) covers all built-in sources and many other 
 
 ## Run it yourself
 
+This edition defaults to 2026, even after New Year's Day. Use `--year` for a different year. The night of December 31 includes prompts before 6 am on January 1 in your timezone.
+
 Use Python 3.10+ with an IANA timezone database. No account, API key, package installation or server is needed on a typical Mac or Linux machine.
 
 ```sh

@@ -38,6 +38,18 @@ class WrappedTest(unittest.TestCase):
         )
         self.assertEqual(w.aggregate(events, 2027, self.zone, now), [])
 
+    def test_default_edition_survives_new_year(self):
+        target = self.home / "edition.html"
+        subprocess.run(
+            [
+                sys.executable, str(w.HERE / "wrapped.py"),
+                "--demo", "--tz", "UTC", "--out", str(target),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        self.assertEqual(w.video.read_report(target)["year"], 2026)
+
     def test_filters(self):
         rows = [
             ("Claude", 1800000000 + i, "s", text)

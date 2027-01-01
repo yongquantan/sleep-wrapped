@@ -333,7 +333,7 @@ def build_html(data):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--year", type=int, default=dt.date.today().year)
+    p.add_argument("--year", type=int, default=2026, help="Recap year (default 2026)")
     p.add_argument("--tz", required=True, help="IANA zone, e.g. Asia/Singapore")
     p.add_argument("--out", type=Path, default=Path("sleep-wrapped.html"))
     p.add_argument(
